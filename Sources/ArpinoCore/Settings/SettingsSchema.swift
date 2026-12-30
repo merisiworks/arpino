@@ -3,7 +3,7 @@ import Foundation
 /// The rules of the settings file, written for people and for their editors.
 public enum SettingsSchema {
     /// Where the schema is on the web, for editors.
-    static let address = "https://raw.githubusercontent.com/packman86/arpino/main/docs/config.schema.json"
+    static let address = "https://raw.githubusercontent.com/merisiworks/arpino/main/docs/config.schema.json"
 
     /// A settings file with every key and its default. A comment says what each key does.
     public static let defaults = commented(SettingsRules.all, indentation: "") + "\n"

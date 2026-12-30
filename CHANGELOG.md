@@ -8,7 +8,7 @@ Nothing yet.
 
 ## 1.0.1
 
-First public release. Install the notarized app from [GitHub Releases](https://github.com/packman86/arpino/releases) or [Homebrew](INSTALL.md).
+First public release. Install the notarized app from [GitHub Releases](https://github.com/merisiworks/arpino/releases) or [Homebrew](INSTALL.md).
 
 When Arpino outlines a control after the second grid key, the small grid stays faintly visible. Type a third letter to adjust your aim.
 

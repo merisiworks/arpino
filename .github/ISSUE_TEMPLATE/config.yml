@@ -1,11 +1,11 @@
 blank_issues_enabled: true
 contact_links:
   - name: Security problem
-    url: https://github.com/packman86/arpino/security/policy
+    url: https://github.com/merisiworks/arpino/security/policy
     about: Report it in private. Do not open an issue.
   - name: Question
     url: https://discord.gg/fKmCxNE
     about: Ask in the Merisi Discord.
   - name: Troubleshooting
-    url: https://github.com/packman86/arpino/blob/main/docs/troubleshooting.md
+    url: https://github.com/merisiworks/arpino/blob/main/docs/troubleshooting.md
     about: What each message means and what to do.

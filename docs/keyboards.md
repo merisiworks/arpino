@@ -41,7 +41,7 @@ The examples below send F13 for the grid. They need this in the settings file, o
 
 With `KC_RGUI`, `RGUI` or `right_command` in place of F13, they work with the default settings.
 
-The QMK and ZMK examples send the right keys in the test programs of these projects. Nobody has tested the examples with Arpino on a physical keyboard yet. If one does not work for you, [tell us](https://github.com/packman86/arpino/issues).
+The QMK and ZMK examples send the right keys in the test programs of these projects. Nobody has tested the examples with Arpino on a physical keyboard yet. If one does not work for you, [tell us](https://github.com/merisiworks/arpino/issues).
 
 ### QMK
 

@@ -2,13 +2,13 @@
 
 You need a Mac with Apple silicon and macOS 27.2 or later. Arpino does not open on an earlier version.
 
-[Download the latest release](https://github.com/packman86/arpino/releases/latest), open the ZIP and drag **Arpino.app** to **Applications**. The app is signed with Developer ID and notarized by Apple.
+[Download the latest release](https://github.com/merisiworks/arpino/releases/latest), open the ZIP and drag **Arpino.app** to **Applications**. The app is signed with Developer ID and notarized by Apple.
 
 If you use Homebrew, you can trust just the Arpino cask and install it.
 
 ```sh
-brew trust --cask packman86/tap/arpino
-brew install --cask packman86/tap/arpino
+brew trust --cask merisiworks/tap/arpino
+brew install --cask merisiworks/tap/arpino
 ```
 
 Choose one install method. If you already have a source build, quit it and move it out of `~/Applications` first. The signed release needs its own macOS permission.
@@ -26,7 +26,7 @@ Building the app takes about a minute.
 You need Apple's command line tools, version 27.2 or later. To install them, run `xcode-select --install`. If you have an older version, update it in **System Settings → General → Software Update**. Xcode itself is not necessary. If you have it too, the build uses the tools that `xcode-select -p` shows. If that is an older Xcode, update it, or put `DEVELOPER_DIR=/Library/Developer/CommandLineTools` before the last command below.
 
 ```sh
-git clone https://github.com/packman86/arpino.git
+git clone https://github.com/merisiworks/arpino.git
 cd arpino
 scripts/build-app.sh --install
 ```
@@ -78,8 +78,8 @@ Arpino does not look for updates, because it has no network code. To hear about 
 
 1. Choose **Quit Arpino**. Wait until the icon is gone from the menu bar.
 2. Use the method you installed with.
-   - **Homebrew** — run `brew upgrade --cask packman86/tap/arpino`.
-   - **ZIP** — [download the new release](https://github.com/packman86/arpino/releases/latest) and replace Arpino in Applications.
+   - **Homebrew** — run `brew upgrade --cask merisiworks/tap/arpino`.
+   - **ZIP** — [download the new release](https://github.com/merisiworks/arpino/releases/latest) and replace Arpino in Applications.
    - **Source** — run these commands in the repository.
 
    ```sh

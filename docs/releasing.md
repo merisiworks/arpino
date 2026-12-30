@@ -42,7 +42,7 @@ If a step fails, correct the cause and start the script again. It keeps nothing 
 
 There is one exception. If the script says that everything is done, but the files could not go to their folder, the draft is complete. Do not start again. Move the files yourself, from the folder that the script names.
 
-After publication, run `scripts/prepare-cask` in the [Homebrew tap](https://github.com/packman86/homebrew-tap) with the local release ZIP. Review and publish the updated cask.
+After publication, run `scripts/prepare-cask` in the [Homebrew tap](https://github.com/merisiworks/homebrew-tap) with the local release ZIP. Review and publish the updated cask.
 
 ## What you get
 

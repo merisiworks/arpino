@@ -17,7 +17,7 @@ struct SettingsDocumentTests {
         #expect(SettingsRules.places.allSatisfy { values[$0] == SettingsRules.defaults[$0] })
         #expect(SettingsDocument.new.text == """
             {
-              "$schema": "https://raw.githubusercontent.com/packman86/arpino/main/docs/config.schema.json",
+              "$schema": "https://raw.githubusercontent.com/merisiworks/arpino/main/docs/config.schema.json",
               "schemaVersion": 1
             }
 

@@ -61,7 +61,7 @@ An editor that knows JSON Schema can complete the keys and check the values whil
 
 ```jsonc
 {
-  "$schema": "https://raw.githubusercontent.com/packman86/arpino/main/docs/config.schema.json",
+  "$schema": "https://raw.githubusercontent.com/merisiworks/arpino/main/docs/config.schema.json",
   "schemaVersion": 1
 }
 ```

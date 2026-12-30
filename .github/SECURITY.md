@@ -10,7 +10,7 @@ Only the newest version gets security fixes. Arpino does not update itself. To u
 
 Do not open a public issue, discussion or pull request. Use one of these:
 
-- On GitHub, open the **Security** tab of the repository and choose [Report a vulnerability](https://github.com/packman86/arpino/security/advisories/new). Only the maintainers can see the report.
+- On GitHub, open the **Security** tab of the repository and choose [Report a vulnerability](https://github.com/merisiworks/arpino/security/advisories/new). Only the maintainers can see the report.
 - Send an email to **ciao@merisi.works** with “Arpino security” in the subject.
 
 Tell us:

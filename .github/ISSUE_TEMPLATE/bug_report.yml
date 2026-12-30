@@ -5,9 +5,9 @@ body:
   - type: markdown
     attributes:
       value: |
-        Read [Troubleshooting](https://github.com/packman86/arpino/blob/main/docs/troubleshooting.md) first. It explains each message in the Arpino menu.
+        Read [Troubleshooting](https://github.com/merisiworks/arpino/blob/main/docs/troubleshooting.md) first. It explains each message in the Arpino menu.
 
-        **Security problem?** Do not open an issue. Follow the [security policy](https://github.com/packman86/arpino/security/policy).
+        **Security problem?** Do not open an issue. Follow the [security policy](https://github.com/merisiworks/arpino/security/policy).
 
         **Keep private data out.** Do not add typed text, screenshots, logs, crash reports, window titles, file paths or account names.
   - type: input

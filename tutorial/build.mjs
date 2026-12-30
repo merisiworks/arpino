@@ -539,7 +539,7 @@ const sections = `<section class="kx-section" aria-labelledby="kx-choice">
 </section>
 <section class="kx-section" aria-labelledby="kx-setup-h" id="kx-setup" tabindex="-1">
   <h2 id="kx-setup-h">Use Arpino on your Mac</h2>
-  <p>Arpino 1.0.1 runs on Apple silicon Macs with macOS 27.2 or later. It is free and open source. Download the signed app from <b>github.com/packman86/arpino</b> or follow the Homebrew instructions there.</p>
+  <p>Arpino 1.0.1 runs on Apple silicon Macs with macOS 27.2 or later. It is free and open source. Download the signed app from <b>github.com/merisiworks/arpino</b> or follow the Homebrew instructions there.</p>
   <p>If you paused Arpino for these examples, leave keyboard practice with Tab. Then choose <b>Resume Arpino</b> in its menu.</p>
   <p>The first time that you open Arpino, a small window with three steps appears. Later, you find it in the menu under <b>Getting Started…</b></p>
   <ol class="kx-setup">

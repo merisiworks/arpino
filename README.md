@@ -10,7 +10,7 @@
 
 <p align="center">
   <a href="https://merisi.works/pages/arpino-tutorial"><strong>Try it in your browser</strong></a>
-  &nbsp;·&nbsp; <a href="https://github.com/packman86/arpino/releases/latest">Download</a>
+  &nbsp;·&nbsp; <a href="https://github.com/merisiworks/arpino/releases/latest">Download</a>
   &nbsp;·&nbsp; <a href="INSTALL.md">Install</a>
   &nbsp;·&nbsp; <a href="docs/guide.md">User guide</a>
 </p>
@@ -64,11 +64,11 @@ Press **U** to pick up an item. Choose its destination and press **U** again to 
 
 ## Get started
 
-Arpino is free and open source for Apple silicon Macs running macOS 27.2 or later. [Download the signed, notarized ZIP](https://github.com/packman86/arpino/releases/latest) or use Homebrew.
+Arpino is free and open source for Apple silicon Macs running macOS 27.2 or later. [Download the signed, notarized ZIP](https://github.com/merisiworks/arpino/releases/latest) or use Homebrew.
 
 ```sh
-brew trust --cask packman86/tap/arpino
-brew install --cask packman86/tap/arpino
+brew trust --cask merisiworks/tap/arpino
+brew install --cask merisiworks/tap/arpino
 ```
 
 Start in preview mode. Arpino only clicks after you enable **Pointer Actions**. Press **Escape** to exit a mode.

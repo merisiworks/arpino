@@ -4,7 +4,7 @@ Start with [Troubleshooting](../docs/troubleshooting.md). It explains each messa
 
 ## Ask a question
 
-- [Open an issue](https://github.com/packman86/arpino/issues) on GitHub.
+- [Open an issue](https://github.com/merisiworks/arpino/issues) on GitHub.
 - Ask in the [Merisi Discord](https://discord.gg/fKmCxNE).
 
 We read every issue, but we do not promise a reply time.

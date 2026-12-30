@@ -13,7 +13,7 @@ set -euo pipefail
 unset CDPATH
 
 BUNDLE_ID="works.merisi.arpino"
-REPOSITORY="packman86/arpino"
+REPOSITORY="merisiworks/arpino"
 NOTARY_PROFILE="${NOTARY_PROFILE:-arpino-notary}"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 

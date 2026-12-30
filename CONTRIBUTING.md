@@ -15,7 +15,7 @@ Merisi Works decides what Arpino does and how it feels. We explain a decision in
 You need an Apple silicon Mac with macOS 27.2 or later, and Apple's command line tools, version 27.2 or later. Xcode itself is not necessary, but you can open the folder in it. There are no package dependencies.
 
 ```sh
-git clone https://github.com/packman86/arpino.git
+git clone https://github.com/merisiworks/arpino.git
 cd arpino
 scripts/test.sh
 ```
