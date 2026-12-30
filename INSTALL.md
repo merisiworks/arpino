@@ -4,9 +4,10 @@ You need a Mac with Apple silicon and macOS 27.2 or later. Arpino does not open 
 
 [Download the latest release](https://github.com/packman86/arpino/releases/latest), open the ZIP and drag **Arpino.app** to **Applications**. The app is signed with Developer ID and notarized by Apple.
 
-If you use Homebrew, you can install the same app with one command.
+If you use Homebrew, you can trust just the Arpino cask and install it.
 
 ```sh
+brew trust --cask packman86/tap/arpino
 brew install --cask packman86/tap/arpino
 ```
 
