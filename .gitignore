@@ -1,0 +1,33 @@
+# Build output
+.build/
+.swiftpm/
+build/
+
+# Python and Node.js
+__pycache__/
+*.pyc
+node_modules/
+
+# Editors and macOS
+.idea/
+.vscode/
+*.swp
+*~
+.DS_Store
+
+# Credentials and signing files
+.env
+.env.*
+*.cer
+*.key
+*.mobileprovision
+*.p12
+*.pem
+*.provisionprofile
+
+# Logs and crash reports, which can contain private data
+*.crash
+*.ips
+*.log
+*.spindump
+*.trace

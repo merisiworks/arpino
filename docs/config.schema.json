@@ -1,0 +1,613 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Arpino settings file",
+  "description": "A key that is not in the file has its default. Arpino also refuses a key with two jobs, a shortcut that macOS uses or that has a modifier twice, and text that is hard to read.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {
+      "description": "The address of the JSON Schema, for your editor. Arpino never opens it.",
+      "type": "string",
+      "maxLength": 1000
+    },
+    "schemaVersion": { "description": "The version of this file format.", "default": 1, "const": 1 },
+    "shortcuts": {
+      "description": "The shortcuts that work in every app.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "grid": {
+          "description": "Opens the grid. A tap of a modifier key, a key with modifiers, or F13 to F20.",
+          "default": "tap rightCommand",
+          "anyOf": [{ "$ref": "#/$defs/tap" }, { "$ref": "#/$defs/keyShortcut" }]
+        },
+        "quickMode": {
+          "description": "Opens Quick Mode. null: no shortcut.",
+          "default": "tap rightOption",
+          "anyOf": [
+            { "type": "null" },
+            { "anyOf": [{ "$ref": "#/$defs/tap" }, { "$ref": "#/$defs/keyShortcut" }] }
+          ]
+        },
+        "freeMode": {
+          "description": "Opens Free Mode. null: no shortcut.",
+          "default": null,
+          "anyOf": [
+            { "type": "null" },
+            { "anyOf": [{ "$ref": "#/$defs/tap" }, { "$ref": "#/$defs/keyShortcut" }] }
+          ]
+        },
+        "pause": {
+          "description": "Pauses and resumes Arpino. It cannot be a tap.",
+          "default": "control+option+command+P",
+          "$ref": "#/$defs/keyShortcut"
+        }
+      }
+    },
+    "grid": {
+      "description": "The keys of the grid.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "keys": {
+          "description": "The 16 keys that choose a row, a column and a small cell, in this order. The labels of Quick Mode use them too.",
+          "default": ["A S D F", "G H J K", "L Semicolon Q W", "E R T Y"],
+          "type": "array",
+          "minItems": 4,
+          "maxItems": 4,
+          "items": {
+            "type": "string",
+            "pattern": "^ *(A|D|E|F|G|H|I|J|K|L|N|O|P|Q|R|S|T|U|V|W|X|Y|Z|0|1|2|3|4|5|6|7|8|9|Semicolon|Quote|Comma|Period|Slash|Backslash|Minus|Equal|Grave)( +(A|D|E|F|G|H|I|J|K|L|N|O|P|Q|R|S|T|U|V|W|X|Y|Z|0|1|2|3|4|5|6|7|8|9|Semicolon|Quote|Comma|Period|Slash|Backslash|Minus|Equal|Grave)){3} *$"
+          }
+        },
+        "repeatKey": {
+          "description": "Repeats the last click in Continuous Grid.",
+          "default": "Tab",
+          "$ref": "#/$defs/repeatKey"
+        }
+      }
+    },
+    "actions": {
+      "description": "The keys that act in the grid and in Quick Mode.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "click": { "description": "Clicks.", "default": "Space", "$ref": "#/$defs/actionKey" },
+        "doubleClick": {
+          "description": "Double-clicks.",
+          "default": "Z",
+          "$ref": "#/$defs/actionKey"
+        },
+        "rightClick": {
+          "description": "Right-clicks.",
+          "default": "N",
+          "$ref": "#/$defs/actionKey"
+        },
+        "middleClick": {
+          "description": "Middle-clicks.",
+          "default": "X",
+          "$ref": "#/$defs/actionKey"
+        },
+        "confirm": {
+          "description": "Does the selected action. In Free Mode, it clicks and closes the mode.",
+          "default": "Return",
+          "$ref": "#/$defs/actionKey"
+        },
+        "nextAction": {
+          "description": "Selects click or move.",
+          "default": "PageUp",
+          "$ref": "#/$defs/actionKey"
+        },
+        "nextButton": {
+          "description": "Selects the next mouse button.",
+          "default": "PageDown",
+          "$ref": "#/$defs/actionKey"
+        },
+        "nextClickCount": {
+          "description": "Selects one, two or three clicks.",
+          "default": "V",
+          "$ref": "#/$defs/actionKey"
+        }
+      }
+    },
+    "nudge": {
+      "description": "Moves the chosen spot, or the pointer in Free Mode, in small steps.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "step": {
+          "description": "The length of a step, in points. With Shift, an arrow key makes ten steps.",
+          "default": 1,
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        },
+        "wasd": {
+          "description": "true: W, A, S and D nudge too while you hold a click key.",
+          "default": false,
+          "type": "boolean"
+        },
+        "holdMilliseconds": {
+          "description": "How long you hold a click key before W, A, S and D nudge.",
+          "default": 180,
+          "type": "integer",
+          "minimum": 100,
+          "maximum": 1000
+        }
+      }
+    },
+    "drag": {
+      "description": "The key that drags. null: no key drags.",
+      "anyOf": [
+        { "type": "null" },
+        { "type": "object", "additionalProperties": false, "properties": { "key": { "description": "Picks up and drops.", "default": "U", "$ref": "#/$defs/actionKey" }, "gesture": { "description": "toggle: tap to pick up, tap to drop. hold: hold to carry, release to drop.", "default": "toggle", "enum": ["toggle", "hold"] } } }
+      ]
+    },
+    "freeMode": {
+      "description": "Free Mode, which moves the pointer while you hold a key.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "keys": {
+          "description": "The keys of Free Mode.",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "up": { "description": "Moves up.", "default": "W", "$ref": "#/$defs/freeModeKey" },
+            "left": { "description": "Moves left.", "default": "A", "$ref": "#/$defs/freeModeKey" },
+            "down": { "description": "Moves down.", "default": "S", "$ref": "#/$defs/freeModeKey" },
+            "right": {
+              "description": "Moves right.",
+              "default": "D",
+              "$ref": "#/$defs/freeModeKey"
+            },
+            "slow": {
+              "description": "One quarter of the speed.",
+              "default": "J",
+              "$ref": "#/$defs/freeModeKey"
+            },
+            "fast2x": {
+              "description": "2 times the speed.",
+              "default": "K",
+              "$ref": "#/$defs/freeModeKey"
+            },
+            "fast4x": {
+              "description": "4 times the speed.",
+              "default": "L",
+              "$ref": "#/$defs/freeModeKey"
+            },
+            "fast8x": {
+              "description": "8 times the speed.",
+              "default": "Semicolon",
+              "$ref": "#/$defs/freeModeKey"
+            },
+            "leftButton": {
+              "description": "The left mouse button.",
+              "default": "Space",
+              "$ref": "#/$defs/freeModeKey"
+            },
+            "rightButton": {
+              "description": "The right mouse button.",
+              "default": "R",
+              "$ref": "#/$defs/freeModeKey"
+            },
+            "middleButton": {
+              "description": "The middle mouse button.",
+              "default": "E",
+              "$ref": "#/$defs/freeModeKey"
+            },
+            "backButton": {
+              "description": "The Back button.",
+              "default": "Q",
+              "$ref": "#/$defs/freeModeKey"
+            },
+            "forwardButton": {
+              "description": "The Forward button.",
+              "default": "F",
+              "$ref": "#/$defs/freeModeKey"
+            },
+            "scrollUp": {
+              "description": "Scrolls up.",
+              "default": "M",
+              "$ref": "#/$defs/scrollKey"
+            },
+            "scrollDown": {
+              "description": "Scrolls down.",
+              "default": "Comma",
+              "$ref": "#/$defs/scrollKey"
+            },
+            "scrollLeft": {
+              "description": "Scrolls left.",
+              "default": "Period",
+              "$ref": "#/$defs/scrollKey"
+            },
+            "scrollRight": {
+              "description": "Scrolls right.",
+              "default": "Slash",
+              "$ref": "#/$defs/scrollKey"
+            }
+          }
+        },
+        "speed": {
+          "description": "The speed of the pointer, in points per second.",
+          "default": 600,
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 10000
+        },
+        "easeInMilliseconds": {
+          "description": "How long the pointer takes to reach that speed.",
+          "default": 250,
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2000
+        },
+        "scrollLines": {
+          "description": "The lines for each press of a scroll key.",
+          "default": 3,
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        },
+        "scrollSpeed": {
+          "description": "The speed while you hold a scroll key, in points per second.",
+          "default": 600,
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 10000
+        },
+        "closeAfterSeconds": {
+          "description": "Free Mode closes after this time without a key. 0: it stays open.",
+          "default": 10,
+          "type": "number",
+          "minimum": 0,
+          "maximum": 3600
+        }
+      }
+    },
+    "controls": {
+      "description": "How Arpino finds buttons and other controls.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "guided": {
+          "description": "true: after you choose a spot, Arpino looks for a control there and suggests it.",
+          "default": true,
+          "type": "boolean"
+        },
+        "moveToOnlyControl": {
+          "description": "true: the pointer goes by itself to the only control in a chosen square, if Arpino could check the whole window.",
+          "default": true,
+          "type": "boolean"
+        },
+        "askChromiumApps": {
+          "description": "true: Arpino asks apps built on Chromium, such as Slack and Spotify, to describe their controls.",
+          "default": true,
+          "type": "boolean"
+        }
+      }
+    },
+    "loupe": {
+      "description": "Shows the chosen square larger.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "description": "true: the loupe is on. It needs the Screen Recording permission.",
+          "default": false,
+          "type": "boolean"
+        },
+        "magnification": {
+          "description": "How much larger.",
+          "default": 1.5,
+          "type": "number",
+          "minimum": 1.1,
+          "maximum": 2.5
+        }
+      }
+    },
+    "appearance": {
+      "description": "The look of the overlay.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "colorway": {
+          "description": "The set of colors.",
+          "default": "arpino",
+          "enum": [
+            "arpino", "monochrome", "solarizedLight", "solarizedDark", "dracula", "terminal",
+            "gorp"
+          ]
+        },
+        "opacity": {
+          "description": "The opacity of the grid. The status, the marks and Quick Mode's labels stay as they are.",
+          "default": 0.5,
+          "type": "number",
+          "minimum": 0.1,
+          "maximum": 1
+        },
+        "translucent": {
+          "description": "true: the screen behind the overlay is blurred. false: it stays sharp. How much shows through depends on opacity.",
+          "default": true,
+          "type": "boolean"
+        },
+        "hints": {
+          "description": "true: the overlay shows short instructions.",
+          "default": true,
+          "type": "boolean"
+        },
+        "animations": {
+          "description": "true: the overlay moves when it opens and when you choose. Reduce Motion in macOS also turns this off.",
+          "default": true,
+          "type": "boolean"
+        },
+        "edgeGlow": {
+          "description": "true: a colored light glows along the edge of the grid.",
+          "default": true,
+          "type": "boolean"
+        },
+        "fontSize": {
+          "description": "The size of the grid's labels and of the status, in points. Quick Mode's labels have a fixed size.",
+          "default": 14,
+          "type": "number",
+          "minimum": 1,
+          "maximum": 72
+        },
+        "lineWidth": {
+          "description": "The width of the border, in points.",
+          "default": 1.25,
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 10
+        },
+        "cellLineWidth": {
+          "description": "The width of the lines between the squares, in points.",
+          "default": 0.75,
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 10
+        },
+        "markSize": {
+          "description": "The size of the mark at the target, in points. On small cells it is smaller.",
+          "default": 16,
+          "type": "number",
+          "minimum": 6,
+          "maximum": 64
+        },
+        "markLineWidth": {
+          "description": "The width of its lines, in points, but at most a quarter of its size.",
+          "default": 2,
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 10
+        },
+        "colors": {
+          "description": "Your own colors, as #RRGGBB or #RRGGBBAA. All others come from the colorway.",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "backdrop": {
+              "description": "The background.",
+              "type": "string",
+              "pattern": "^#([0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$"
+            },
+            "border": {
+              "description": "The border of the grid, of the chosen square and of the loupe, the lines around the mark for a left click during a nudge, the ones during a drag, and the background of the badges.",
+              "type": "string",
+              "pattern": "^#([0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$"
+            },
+            "lines": {
+              "description": "The lines between the squares.",
+              "type": "string",
+              "pattern": "^#([0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$"
+            },
+            "smallLines": {
+              "description": "The lines between the small cells.",
+              "type": "string",
+              "pattern": "^#([0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$"
+            },
+            "selection": {
+              "description": "The chosen row or square, and the chosen label in Quick Mode.",
+              "type": "string",
+              "pattern": "^#([0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$"
+            },
+            "foundControl": {
+              "description": "The ring around a control that Arpino found, the lines between the areas, and the line from a label to its control.",
+              "type": "string",
+              "pattern": "^#([0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$"
+            },
+            "labels": {
+              "description": "The text of the labels, the border of those in Quick Mode, and the symbols in the marks.",
+              "type": "string",
+              "pattern": "^#([0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$"
+            },
+            "status": {
+              "description": "The text of the status line on the whole grid. On a card, it has the color of labels.",
+              "type": "string",
+              "pattern": "^#([0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$"
+            },
+            "labelPlate": {
+              "description": "The background of the labels, of the status, and of the symbols in the marks.",
+              "type": "string",
+              "pattern": "^#([0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$"
+            },
+            "outline": {
+              "description": "The border of the labels in the grid, the dark edge of the marks, and the text of the badges.",
+              "type": "string",
+              "pattern": "^#([0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$"
+            },
+            "clickMark": {
+              "description": "The mark for a click, also while the drag key holds an item, and the mark of Free Mode.",
+              "type": "string",
+              "pattern": "^#([0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$"
+            },
+            "moveMark": {
+              "description": "The mark for a move without a click, the lines around it during a nudge, and the arrows of Free Mode.",
+              "type": "string",
+              "pattern": "^#([0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$"
+            },
+            "dragMark": {
+              "description": "The mark of Free Mode while you hold a button key and move.",
+              "type": "string",
+              "pattern": "^#([0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$"
+            },
+            "otherButtonMark": {
+              "description": "The mark for every other button than the left one, the lines around it during a nudge, and the mark for a held button in Free Mode.",
+              "type": "string",
+              "pattern": "^#([0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$"
+            }
+          }
+        },
+        "highContrast": {
+          "description": "The look while Increase Contrast is on in macOS.",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "lineWidth": {
+              "description": "The width of the border, in points.",
+              "default": 2,
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 12
+            },
+            "cellLineWidth": {
+              "description": "The width of the lines between the squares, in points.",
+              "default": 1.25,
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 12
+            },
+            "colors": {
+              "description": "Your own colors for this look.",
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "backdrop": {
+                  "description": "The background.",
+                  "type": "string",
+                  "pattern": "^#([0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$"
+                },
+                "border": {
+                  "description": "The border of the grid, of the chosen square and of the loupe, the lines around the mark for a left click during a nudge, the ones during a drag, and the background of the badges.",
+                  "type": "string",
+                  "pattern": "^#([0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$"
+                },
+                "lines": {
+                  "description": "The lines between the squares.",
+                  "type": "string",
+                  "pattern": "^#([0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$"
+                },
+                "smallLines": {
+                  "description": "The lines between the small cells.",
+                  "type": "string",
+                  "pattern": "^#([0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$"
+                },
+                "selection": {
+                  "description": "The chosen row or square, and the chosen label in Quick Mode.",
+                  "type": "string",
+                  "pattern": "^#([0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$"
+                },
+                "foundControl": {
+                  "description": "The ring around a control that Arpino found, the lines between the areas, and the line from a label to its control.",
+                  "type": "string",
+                  "pattern": "^#([0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$"
+                },
+                "labels": {
+                  "description": "The text of the labels, the border of those in Quick Mode, and the symbols in the marks.",
+                  "type": "string",
+                  "pattern": "^#([0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$"
+                },
+                "status": {
+                  "description": "The text of the status line on the whole grid. On a card, it has the color of labels.",
+                  "type": "string",
+                  "pattern": "^#([0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$"
+                },
+                "labelPlate": {
+                  "description": "The background of the labels, of the status, and of the symbols in the marks.",
+                  "type": "string",
+                  "pattern": "^#([0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$"
+                },
+                "outline": {
+                  "description": "The border of the labels in the grid, the dark edge of the marks, and the text of the badges.",
+                  "type": "string",
+                  "pattern": "^#([0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$"
+                },
+                "clickMark": {
+                  "description": "The mark for a click, also while the drag key holds an item, and the mark of Free Mode.",
+                  "type": "string",
+                  "pattern": "^#([0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$"
+                },
+                "moveMark": {
+                  "description": "The mark for a move without a click, the lines around it during a nudge, and the arrows of Free Mode.",
+                  "type": "string",
+                  "pattern": "^#([0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$"
+                },
+                "dragMark": {
+                  "description": "The mark of Free Mode while you hold a button key and move.",
+                  "type": "string",
+                  "pattern": "^#([0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$"
+                },
+                "otherButtonMark": {
+                  "description": "The mark for every other button than the left one, the lines around it during a nudge, and the mark for a held button in Free Mode.",
+                  "type": "string",
+                  "pattern": "^#([0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "actionKey": {
+      "enum": [
+        "A", "D", "E", "F", "H", "I", "J", "K", "L", "N", "O", "P", "Q", "R", "S", "T", "U", "V",
+        "W", "X", "Y", "Z", "0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "F1", "F2", "F3",
+        "F4", "F5", "F6", "F7", "F8", "F9", "F10", "F11", "F12", "F13", "F14", "F15", "F16", "F17",
+        "F18", "F19", "F20", "Space", "Return", "PageUp", "PageDown", "Semicolon", "Quote", "Comma",
+        "Period", "Backslash", "Minus", "Equal", "Grave"
+      ]
+    },
+    "repeatKey": {
+      "enum": [
+        "A", "D", "E", "F", "H", "I", "J", "K", "L", "N", "O", "P", "Q", "R", "S", "T", "U", "V",
+        "W", "X", "Y", "Z", "0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "F1", "F2", "F3",
+        "F4", "F5", "F6", "F7", "F8", "F9", "F10", "F11", "F12", "F13", "F14", "F15", "F16", "F17",
+        "F18", "F19", "F20", "Space", "Return", "Tab", "PageUp", "PageDown", "Semicolon", "Quote",
+        "Comma", "Period", "Backslash", "Minus", "Equal", "Grave"
+      ]
+    },
+    "freeModeKey": {
+      "enum": [
+        "A", "B", "C", "D", "E", "F", "H", "I", "J", "K", "L", "N", "O", "P", "Q", "R", "S", "T",
+        "U", "V", "W", "X", "Y", "Z", "0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "F1", "F2",
+        "F3", "F4", "F5", "F6", "F7", "F8", "F9", "F10", "F11", "F12", "F13", "F14", "F15", "F16",
+        "F17", "F18", "F19", "F20", "Space", "Return", "Tab", "Delete", "PageUp", "PageDown",
+        "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Semicolon", "Quote", "Comma", "Period",
+        "Slash", "Backslash", "LeftBracket", "RightBracket", "Minus", "Equal", "Grave"
+      ]
+    },
+    "scrollKey": {
+      "enum": [
+        "A", "B", "C", "D", "E", "F", "H", "I", "J", "K", "L", "M", "N", "O", "P", "Q", "R", "S",
+        "T", "U", "V", "W", "X", "Y", "Z", "0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "F1",
+        "F2", "F3", "F4", "F5", "F6", "F7", "F8", "F9", "F10", "F11", "F12", "F13", "F14", "F15",
+        "F16", "F17", "F18", "F19", "F20", "Space", "Return", "Tab", "Delete", "PageUp", "PageDown",
+        "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Semicolon", "Quote", "Comma", "Period",
+        "Slash", "Backslash", "LeftBracket", "RightBracket", "Minus", "Equal", "Grave"
+      ]
+    },
+    "tap": {
+      "enum": [
+        "tap rightCommand", "tap rightOption", "tap rightControl", "tap rightShift",
+        "doubleTap rightCommand", "doubleTap rightOption", "doubleTap rightControl",
+        "doubleTap rightShift"
+      ]
+    },
+    "keyShortcut": {
+      "type": "string",
+      "pattern": "^(((control|option|shift|command)\\+)*(F13|F14|F15|F16|F17|F18|F19|F20)|(((control|command)\\+)((control|option|shift|command)\\+)+|((control|option|shift|command)\\+)+((control|command)\\+)((control|option|shift|command)\\+)*)(A|B|C|D|E|F|G|H|I|J|K|L|M|N|O|P|Q|R|S|T|U|V|W|X|Y|Z|0|1|2|3|4|5|6|7|8|9|F1|F2|F3|F4|F5|F6|F7|F8|F9|F10|F11|F12|F13|F14|F15|F16|F17|F18|F19|F20|Space|Return|Tab|Delete|PageUp|PageDown|ArrowUp|ArrowDown|ArrowLeft|ArrowRight|Semicolon|Quote|Comma|Period|Slash|Backslash|LeftBracket|RightBracket|Minus|Equal|Grave))$"
+    }
+  }
+}

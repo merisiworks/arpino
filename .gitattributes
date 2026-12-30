@@ -1,0 +1,8 @@
+# Generated files
+/docs/config.schema.json linguist-generated
+/docs/media/*.svg linguist-generated
+/tutorial/index.html linguist-generated
+
+# The language statistics of the repository describe the app
+/tutorial/** linguist-documentation
+/tutorial/vendor/** linguist-vendored

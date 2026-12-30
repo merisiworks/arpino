@@ -1,0 +1,33 @@
+name: Feature request
+description: Something is slow, awkward or impossible today.
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Start with the problem. It helps more than a finished solution.
+
+        **Keep private data out.** Do not add typed text, screenshots, window titles, file paths or account names.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What is the problem?
+      description: What do you want to do, and what stops you?
+    validations:
+      required: true
+  - type: textarea
+    id: behavior
+    attributes:
+      label: What do you want to press, and what do you want to see?
+    validations:
+      required: true
+  - type: textarea
+    id: today
+    attributes:
+      label: What do you do today?
+      description: For example, you use the mouse, another tool, or a macro in your firmware.
+  - type: input
+    id: keyboard
+    attributes:
+      label: Keyboard and layout
+      description: Only if the idea depends on them.

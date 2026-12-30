@@ -1,0 +1,99 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  mac:
+    name: App and tests on macOS
+    runs-on: xcode-27
+    timeout-minutes: 60
+    env:
+      # The default Xcode of this image does not know macOS 27.2, which Arpino needs.
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+    steps:
+      - name: Check out the source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Show the tools
+        run: |
+          sw_vers
+          xcodebuild -version
+          swift --version
+      # The same steps as a release, with every test, but without a certificate.
+      - name: Try a release
+        run: scripts/release.sh --dry-run
+      - name: Install a build from source, and then put a new one in its place
+        run: |
+          scripts/build-app.sh --install --sign -
+          scripts/build-app.sh --install --sign -
+          "$HOME/Applications/Arpino.app/Contents/MacOS/Arpino" --version
+
+  core:
+    name: ArpinoCore on Linux
+    # ArpinoCore uses only Foundation. This job fails if macOS code gets in.
+    runs-on: ubuntu-latest
+    container: swift:6.4.4@sha256:59c13ac6d7906b5e6ce9a8c2173c561ff8e21b9a0da3273a4953d880b3c89b1e
+    timeout-minutes: 30
+    steps:
+      - name: Check out the source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Run the core tests
+        run: swift test --no-parallel
+
+  tutorial:
+    name: Web tutorial and README pictures
+    # The macOS image has Google Chrome, which the browser tests need.
+    runs-on: macos-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
+        working-directory: tutorial
+    steps:
+      - name: Check out the source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22'
+      - name: Check that index.html comes from its source
+        run: |
+          node build.mjs --out "$RUNNER_TEMP/index.html"
+          cmp index.html "$RUNNER_TEMP/index.html"
+      - name: Check that the README pictures come from their source
+        run: node pictures.mjs --check
+      # The browser tests skip themselves without Chrome. Here they must run.
+      - name: Run the tests
+        run: |
+          node --test --test-reporter=spec tests/*.test.mjs | tee "$RUNNER_TEMP/tests.log"
+          grep -q '^ℹ skipped 0$' "$RUNNER_TEMP/tests.log"
+
+  scripts:
+    name: Scripts and documents
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out the source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check the shell scripts
+        run: shellcheck scripts/*.sh
+      - name: Check the links in the documents
+        run: python3 scripts/check-links.py

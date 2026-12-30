@@ -1,0 +1,76 @@
+name: Bug report
+description: Arpino does something different from what you expect.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Read [Troubleshooting](https://github.com/packman86/arpino/blob/main/docs/troubleshooting.md) first. It explains each message in the Arpino menu.
+
+        **Security problem?** Do not open an issue. Follow the [security policy](https://github.com/packman86/arpino/security/policy).
+
+        **Keep private data out.** Do not add typed text, screenshots, logs, crash reports, window titles, file paths or account names.
+  - type: input
+    id: app-version
+    attributes:
+      label: Arpino version
+      description: The last line of the Arpino menu. If you built it yourself, add the commit.
+      placeholder: Arpino 1.0.0 (1)
+    validations:
+      required: true
+  - type: input
+    id: macos-version
+    attributes:
+      label: macOS version
+      placeholder: macOS 27.2
+    validations:
+      required: true
+  - type: input
+    id: keyboard
+    attributes:
+      label: Keyboard, layout and remapping
+      description: Name the keyboard, its layout in macOS, and any firmware or remapping tool.
+      placeholder: 60% board with QMK, US layout, Karabiner off
+    validations:
+      required: true
+  - type: dropdown
+    id: mode
+    attributes:
+      label: Where does it occur?
+      options:
+        - Opening a mode
+        - Display grid
+        - Window grid
+        - Quick Mode
+        - Continuous Grid
+        - Free Mode
+        - Drag
+        - Settings window or settings file
+        - Permission or first launch
+        - Something else
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Steps
+      description: The fewest steps that show the problem. Name the kind of app, not its contents.
+      placeholder: |
+        1. Open a text editor.
+        2. Tap Right Command.
+        3. Type W, L.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: What happened?
+      description: If the Arpino menu shows a message, copy it here.
+    validations:
+      required: true
