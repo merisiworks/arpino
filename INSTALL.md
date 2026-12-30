@@ -7,6 +7,7 @@ You need a Mac with Apple silicon and macOS 27.2 or later. Arpino does not open 
 If you use Homebrew, you can trust just the Arpino cask and install it.
 
 ```sh
+brew tap merisiworks/tap
 brew trust --cask merisiworks/tap/arpino
 brew install --cask merisiworks/tap/arpino
 ```

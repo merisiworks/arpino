@@ -67,6 +67,7 @@ Press **U** to pick up an item. Choose its destination and press **U** again to 
 Arpino is free and open source for Apple silicon Macs running macOS 27.2 or later. [Download the signed, notarized ZIP](https://github.com/merisiworks/arpino/releases/latest) or use Homebrew.
 
 ```sh
+brew tap merisiworks/tap
 brew trust --cask merisiworks/tap/arpino
 brew install --cask merisiworks/tap/arpino
 ```
