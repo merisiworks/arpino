@@ -1,0 +1,4 @@
+module CSystemSystemd [system] {
+    header "shim.h"
+    export *
+}

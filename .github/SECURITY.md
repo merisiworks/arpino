@@ -4,7 +4,7 @@ Arpino hears key presses and can move and click the pointer. A fault in either o
 
 ## Supported version
 
-Only the newest version gets security fixes. Arpino does not update itself. To update, follow [INSTALL.md](../INSTALL.md#update).
+Only the newest version for each platform gets security fixes. Arpino does not update itself. To update, follow the [Mac instructions](../INSTALL.md#update) or the [Arch Linux guide](../platforms/linux/README.md#update-or-remove).
 
 ## Report a vulnerability
 
@@ -15,7 +15,7 @@ Do not open a public issue, discussion or pull request. Use one of these:
 
 Tell us:
 
-- the version of Arpino and of macOS. The last line of the Arpino menu shows the version.
+- the Arpino version and your operating system. On Linux include the Plasma version and installation method.
 - what you did and what happened, in as few steps as possible.
 - what an attacker needs before they can do it.
 
@@ -25,7 +25,7 @@ Do not put key presses, screenshots, logs, crash reports or passwords in the fir
 
 We read every report, but we do not promise a reply time. We handle these reports first:
 
-- Arpino clicks, drags or scrolls without a key press from the person, or while **Pointer Actions** is off.
+- Arpino sends keyboard events unexpectedly or clicks, drags or scrolls without a key press from the person, or while **Pointer Actions** is off.
 - Arpino holds a mouse button and cannot release it.
 - A program that has no permission from macOS to make key presses can control Arpino. With this permission, every program [can operate Arpino](../docs/threat-model.md#key-presses).
 - Arpino saves or logs what a person types, or shows it outside of its own overlay.

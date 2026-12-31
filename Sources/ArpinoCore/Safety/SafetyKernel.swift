@@ -191,6 +191,7 @@ public final class SafetyKernel: SafetyKernelControlling, @unchecked Sendable {
     // MARK: The heartbeat of the runtime
 
     /// The runtime must report before this time.
+    let heartbeatTimeoutNanoseconds: UInt64
     var runtimeHeartbeatDeadlineNanoseconds: UInt64 = 0
     /// True while a session is open. Only then must the runtime report.
     var runtimeHeartbeatExposureActive = false {
@@ -212,8 +213,12 @@ public final class SafetyKernel: SafetyKernelControlling, @unchecked Sendable {
         monotonicNowNanoseconds: @escaping () -> UInt64,
         pointerEffectOutput: PointerEffectOutput = UnavailablePointerEffectOutput(),
         hasPermission: @escaping @Sendable () -> Bool,
-        refusalLog: (@Sendable (String) -> Void)? = nil
+        refusalLog: (@Sendable (String) -> Void)? = nil,
+        heartbeatTimeoutNanoseconds: UInt64 = SafetyKernel.heartbeatLimitNanoseconds
     ) {
+        // A host that takes exclusive custody of keyboards can require a
+        // shorter deadline. No host can extend the safety limit.
+        self.heartbeatTimeoutNanoseconds = max(1, min(heartbeatTimeoutNanoseconds, Self.heartbeatLimitNanoseconds))
         self.monotonicNowNanoseconds = monotonicNowNanoseconds
         self.pointerEffectOutput = pointerEffectOutput
         self.hasPermission = hasPermission

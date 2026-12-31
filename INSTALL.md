@@ -1,5 +1,9 @@
 # Install Arpino
 
+For the **Arch Linux preview**, follow [the Linux guide](platforms/linux/README.md). It covers signed packages, desktop access, updates and removal.
+
+## macOS
+
 You need a Mac with Apple silicon and macOS 27.2 or later. Arpino does not open on an earlier version.
 
 [Download the latest release](https://github.com/merisiworks/arpino/releases/latest), open the ZIP and drag **Arpino.app** to **Applications**. The app is signed with Developer ID and notarized by Apple.

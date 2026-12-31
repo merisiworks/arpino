@@ -69,7 +69,7 @@ extension SafetyKernel {
     }
 
     func renewRuntimeHeartbeatLocked(at now: UInt64) {
-        runtimeHeartbeatDeadlineNanoseconds = now.later(by: Self.heartbeatLimitNanoseconds)
+        runtimeHeartbeatDeadlineNanoseconds = now.later(by: heartbeatTimeoutNanoseconds)
     }
 
     /// Whether the runtime has reported in time. If it has not, this ends the session. Ask it only for an open session.

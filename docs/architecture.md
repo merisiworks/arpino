@@ -1,6 +1,6 @@
 # How Arpino works
 
-Arpino is a menu bar app in Swift. It uses only the frameworks of macOS. It has no package dependencies and no network code.
+The Mac app uses Swift and macOS frameworks. The [Arch Linux port](../platforms/linux/PLAN.md) builds the same ArpinoCore with native Wayland, KWin and Linux input adapters. This page describes the Mac app. It has no package dependencies and no network code.
 
 - [The parts](#the-parts)
 - [From a key to a click](#from-a-key-to-a-click)

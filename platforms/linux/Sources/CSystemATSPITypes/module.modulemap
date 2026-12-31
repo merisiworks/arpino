@@ -1,0 +1,4 @@
+module CSystemATSPITypes [system] {
+    header "shim.h"
+    export *
+}

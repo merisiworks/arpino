@@ -1,0 +1,4 @@
+module CSystemWaylandClient [system] {
+    header "shim.h"
+    export *
+}

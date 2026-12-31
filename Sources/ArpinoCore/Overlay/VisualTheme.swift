@@ -7,7 +7,7 @@ public struct VisualTheme: Equatable, Sendable {
     public let isAnimated: Bool
     public let hasEdgeGlow: Bool
     /// False hides the short instructions in the status line.
-    let showsOnScreenHints: Bool
+    package let showsOnScreenHints: Bool
     /// The opacity of the grid as a whole. All that lies over it is opaque, so that a person can read it on every
     /// screen.
     public let gridOpacity: Double

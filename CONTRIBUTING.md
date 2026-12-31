@@ -12,6 +12,10 @@ Merisi Works decides what Arpino does and how it feels. We explain a decision in
 
 ## Set up
 
+For Linux, see the [Arch build instructions](platforms/linux/README.md#from-a-source-checkout). The portable tests need Swift only. Native desktop checks create virtual input devices, so use a disposable test system.
+
+### macOS
+
 You need an Apple silicon Mac with macOS 27.2 or later, and Apple's command line tools, version 27.2 or later. Xcode itself is not necessary, but you can open the folder in it. There are no package dependencies.
 
 ```sh
@@ -43,6 +47,7 @@ If a click goes wrong, build with `scripts/build-app.sh --debug`. That build log
 | Folder | Contents |
 | --- | --- |
 | `Sources/ArpinoCore` | What each key does, targets, settings, safety rules. Foundation only. |
+| [`platforms/linux`](platforms/linux/PLAN.md) | Linux settings, tray, input, display, tests and Arch packaging |
 | `Sources/ArpinoMac` | The macOS side: keyboard, pointer, Accessibility, overlay, Settings window |
 | `Sources/Arpino` | The program: it makes the parts and connects them |
 | `Resources` | The icon and the `Info.plist` |

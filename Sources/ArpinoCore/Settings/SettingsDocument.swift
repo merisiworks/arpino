@@ -7,11 +7,19 @@ public struct SettingsDocument: Equatable, Sendable {
 
     public let settings: ArpinoSettings
     private let file: JSONDocument
+    private let defaults: ArpinoSettings
 
     public var data: Data { file.data }
 
     /// Throws everything that is wrong with the text.
     public init(_ data: Data) throws(SettingsProblems) {
+        try self.init(data, defaults: .defaults)
+    }
+
+    /// Use the platform's shortcuts for omitted keys, including in subsequent edits.
+    /// Explicit keys and the original text always take precedence.
+    public init(_ data: Data, defaults: ArpinoSettings) throws(SettingsProblems) {
+        self.defaults = defaults
         guard data.count <= Self.maximumBytes else {
             throw SettingsProblems(SettingsProblem(
                 at: 0, in: TextLines([]), "The file must be \(Self.maximumBytes / 1024) KB or smaller."))
@@ -21,7 +29,7 @@ public struct SettingsDocument: Equatable, Sendable {
         } catch {
             throw SettingsProblems(SettingsProblem(at: error.offset, in: TextLines(Array(data)), error.message))
         }
-        let values = file.value.completed(from: SettingsRules.defaults)
+        let values = file.value.completed(from: defaults.values)
         if let problems = SettingsCheck.problems(in: file, values: values) { throw problems }
         settings = ArpinoSettings(checked: values)
     }
@@ -93,7 +101,7 @@ public struct SettingsDocument: Equatable, Sendable {
             throw SettingsProblems(SettingsProblem(
                 at: 0, in: TextLines([]), "Arpino can't change this file. Change it in your editor."))
         }
-        return try SettingsDocument(file.data)
+        return try SettingsDocument(file.data, defaults: defaults)
     }
 }
 

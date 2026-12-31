@@ -1,5 +1,7 @@
 # Release Arpino
 
+For Arch Linux, follow [the separate Linux release process](releasing-linux.md). The instructions below apply to macOS.
+
 This page is for maintainers. To build the app for yourself, see [Install Arpino](../INSTALL.md).
 
 [`scripts/release.sh`](../scripts/release.sh) makes a release: it runs the tests, builds the app, signs it, lets Apple notarize it, and makes a zip file and a draft on GitHub. The draft is not public until you publish it.

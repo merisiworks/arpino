@@ -5,7 +5,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Read [Troubleshooting](https://github.com/merisiworks/arpino/blob/main/docs/troubleshooting.md) first. It explains each message in the Arpino menu.
+        On Linux see [the Arch guide](https://github.com/merisiworks/arpino/blob/main/platforms/linux/README.md#device-access). For macOS read [Troubleshooting](https://github.com/merisiworks/arpino/blob/main/docs/troubleshooting.md) first. It explains each message in the Arpino menu.
 
         **Security problem?** Do not open an issue. Follow the [security policy](https://github.com/merisiworks/arpino/security/policy).
 
@@ -14,22 +14,22 @@ body:
     id: app-version
     attributes:
       label: Arpino version
-      description: The last line of the Arpino menu. If you built it yourself, add the commit.
+      description: On Linux, run arpino --version. For a source build, include the commit.
       placeholder: Arpino 1.0.0 (1)
     validations:
       required: true
   - type: input
-    id: macos-version
+    id: system-version
     attributes:
-      label: macOS version
-      placeholder: macOS 27.2
+      label: Operating system, desktop and installation method
+      placeholder: macOS 27.2 via Homebrew, or Arch Linux with Plasma 6.8 Wayland via pacman
     validations:
       required: true
   - type: input
     id: keyboard
     attributes:
       label: Keyboard, layout and remapping
-      description: Name the keyboard, its layout in macOS, and any firmware or remapping tool.
+      description: Name the keyboard, its layout, and any firmware or remapping tool.
       placeholder: 60% board with QMK, US layout, Karabiner off
     validations:
       required: true

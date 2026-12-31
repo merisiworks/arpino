@@ -1,0 +1,4 @@
+module CSystemPipeWire [system] {
+    header "shim.h"
+    export *
+}

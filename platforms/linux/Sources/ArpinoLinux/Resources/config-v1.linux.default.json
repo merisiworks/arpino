@@ -1,0 +1,196 @@
+{
+  "schemaVersion": 1,
+  "platformProfile": "linux",
+  "defaultProfileVersion": 1,
+  "inputInterpretation": "physical",
+  "activation": {
+    "trigger": "singleTap",
+    "modifier": "rightControl"
+  },
+  "quickActivation": {
+    "trigger": "singleTap",
+    "modifier": "rightAlt"
+  },
+  "dialogActivation": {
+    "key": "D",
+    "modifiers": ["control", "alt", "shift"],
+    "trigger": "press"
+  },
+  "pauseToggle": {
+    "key": "P",
+    "modifiers": ["control", "alt", "shift"],
+    "trigger": "press"
+  },
+  "grid": {
+    "matrix": [
+      ["A", "S", "D", "F"],
+      ["G", "H", "J", "K"],
+      ["L", "Semicolon", "Q", "W"],
+      ["E", "R", "T", "Y"]
+    ],
+    "gridModeKey": "G",
+    "freeModeKey": "M",
+    "modalSnapKey": "C",
+    "previousDisplayKey": "LeftBracket",
+    "nextDisplayKey": "RightBracket",
+    "undoKey": "Delete",
+    "earlyActionKey": "Space",
+    "enableWASDWhileHoldingSpace": false,
+    "repeatLastActionKey": "Tab",
+    "pauseKey": "P",
+    "actionCycleKey": "Z",
+    "buttonCycleKey": "X",
+    "clickCountCycleKey": "V",
+    "continuousToggleKey": "B",
+    "contrastToggleKey": "Backslash",
+    "invalidKeyBehavior": "reject",
+    "finalKeyHoldMilliseconds": 180
+  },
+  "pointer": {
+    "defaultAction": "click",
+    "defaultButton": "primary",
+    "defaultClickCount": 1,
+    "nudgeStepLogicalUnits": 1,
+    "clickDownMilliseconds": 12,
+    "maximumInterClickMilliseconds": 80
+  },
+  "freeMode": {
+    "upKey": "W",
+    "downKey": "S",
+    "leftKey": "A",
+    "rightKey": "D",
+    "primaryButtonKey": "Space",
+    "secondaryButtonKey": "R",
+    "middleButtonKey": "E",
+    "backButtonKey": "Q",
+    "forwardButtonKey": "F",
+    "scrollUpKey": "M",
+    "scrollDownKey": "Comma",
+    "scrollLeftKey": "Period",
+    "scrollRightKey": "Slash",
+    "slowKey": "J",
+    "fast2Key": "K",
+    "fast4Key": "L",
+    "fast8Key": "Semicolon",
+    "baseLogicalUnitsPerSecond": 600,
+    "easeInMilliseconds": 250,
+    "autoOffSeconds": 10
+  },
+  "scroll": {
+    "lineStep": 3,
+    "continuousLogicalUnitsPerSecond": 600
+  },
+  "modalSnap": {
+    "genericConsentExperimental": false,
+    "showAllOnAmbiguity": true,
+    "confirmKey": "Space",
+    "perMessageTimeoutMilliseconds": 250,
+    "totalScanBudgetMilliseconds": 1500,
+    "maximumVisitedElements": 500,
+    "maximumDepth": 40,
+    "maximumChildrenPerElement": 100,
+    "maximumCandidates": 16,
+    "maximumLabelGraphemes": 160
+  },
+  "appearance": {
+    "preset": "merisiMidnight",
+    "backdrop": {
+      "style": "systemTranslucent",
+      "tint": "#08111AB8",
+      "solidFallback": "#08111AF2",
+      "masterOpacity": 0.5,
+      "panelShadow": {
+        "color": "#00000066",
+        "radius": 10,
+        "offsetX": 0,
+        "offsetY": 3
+      }
+    },
+    "grid": {
+      "primaryStroke": "#22D3EE",
+      "mutedStroke": "#64748B99",
+      "selectedFill": "#0E749066",
+      "subgridStroke": "#94A3B880",
+      "lineWidth": 1.25,
+      "subgridLineWidth": 0.75,
+      "rainbowEdgeGlow": true
+    },
+    "text": {
+      "primary": "#F8FAFC",
+      "secondary": "#CBD5E1",
+      "muted": "#94A3B8",
+      "backing": "#020617D9",
+      "outline": "#020617",
+      "typographyRole": "systemCompact",
+      "fontSize": 14,
+      "fontWeight": 600,
+      "shadow": {
+        "color": "#000000B3",
+        "radius": 2,
+        "offsetX": 0,
+        "offsetY": 1
+      }
+    },
+    "cursor": {
+      "default": "#F8FAFC",
+      "move": "#22D3EE",
+      "drag": "#FB7185",
+      "alternate": "#A78BFA",
+      "size": 16,
+      "strokeWidth": 2,
+      "shadow": {
+        "color": "#00000099",
+        "radius": 3,
+        "offsetX": 0,
+        "offsetY": 1
+      }
+    },
+    "states": {
+      "modal": "#F59E0B",
+      "success": "#34D399",
+      "warning": "#FBBF24",
+      "error": "#FB7185",
+      "paused": "#94A3B8",
+      "secureInput": "#C4B5FD",
+      "configurationError": "#FDA4AF"
+    },
+    "motion": {
+      "selectionMilliseconds": 80,
+      "respectReduceMotion": true,
+      "uiAnimations": true
+    },
+    "highContrast": {
+      "backdropTint": "#020617F0",
+      "solidFallback": "#020617FC",
+      "primaryStroke": "#00E5FF",
+      "mutedStroke": "#CBD5E1",
+      "selectedFill": "#155E75CC",
+      "primaryText": "#FFFFFF",
+      "secondaryText": "#F1F5F9",
+      "mutedText": "#E2E8F0",
+      "labelBacking": "#000000F2",
+      "labelOutline": "#000000",
+      "modal": "#FFB000",
+      "warning": "#FFD84D",
+      "error": "#FF5C7A",
+      "lineWidth": 2,
+      "subgridLineWidth": 1.25
+    },
+    "showOnScreenHints": true
+  },
+  "behavior": {
+    "gridOneShot": true,
+    "modalOneShot": true,
+    "restoreInactiveAfterResume": true
+  },
+  "dragControl": { "key": "U", "gesture": "toggle" },
+  "inOverlayActions": {
+    "confirmKey": "Return",
+    "actionCycleKey": "PageUp",
+    "buttonCycleKey": "PageDown",
+    "clickCountCycleKey": "V",
+    "primarySingleKey": "Space",
+    "primaryDoubleKey": "Z",
+    "middleSingleKey": "X"
+  }
+}

@@ -9,20 +9,25 @@ public enum SettingsSchema {
     public static let defaults = commented(SettingsRules.all, indentation: "") + "\n"
 
     /// The JSON Schema, for editors that check a file while a person types. `docs/config.schema.json` is this text.
-    public static let json = JSONValue.object([
-        "$schema": "https://json-schema.org/draft/2020-12/schema",
-        "title": "Arpino settings file",
-        "description": .string("A key that is not in the file has its default. Arpino also refuses a key with two "
-            + "jobs, a shortcut that macOS uses or that has a modifier twice, and text that is hard to read."),
-    ] + members(for: .object(SettingsRules.all)) + [
-        "$defs": .object(JSONObject([KeyNames.action, .repeatAction, .freeMode, .freeModeScroll].map {
-            ($0.id, ["enum": .array($0.names.map(JSONValue.string))])
-        }) + ["tap": ["enum": .array(taps)], "keyShortcut": ["type": "string", "pattern": .string(keyShortcut)]]),
-    ]).text() + "\n"
+    public static let json = schema(for: SettingsRules.all, description:
+        "A key that is not in the file has its default. Arpino also refuses a key with two "
+            + "jobs, a shortcut that macOS uses or that has a modifier twice, and text that is hard to read.")
+
+    static func schema(for keys: [SettingsKey], description: String) -> String {
+        JSONValue.object([
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "title": "Arpino settings file",
+            "description": .string(description),
+        ] + members(for: .object(keys)) + [
+            "$defs": .object(JSONObject([KeyNames.action, .repeatAction, .freeMode, .freeModeScroll].map {
+                ($0.id, ["enum": .array($0.names.map(JSONValue.string))])
+            }) + ["tap": ["enum": .array(taps)], "keyShortcut": ["type": "string", "pattern": .string(keyShortcut)]]),
+        ]).text() + "\n"
+    }
 
     // MARK: - The defaults
 
-    private static func commented(_ keys: [SettingsKey], indentation: String) -> String {
+    static func commented(_ keys: [SettingsKey], indentation: String) -> String {
         let inner = indentation + "  "
         let members = keys.compactMap { key -> String? in
             guard let standard = key.name == "$schema" ? .string(address) : key.standard else { return nil }

@@ -2,6 +2,7 @@
 .build/
 .swiftpm/
 build/
+/artifacts/
 
 # Python and Node.js
 __pycache__/

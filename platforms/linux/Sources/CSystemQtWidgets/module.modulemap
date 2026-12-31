@@ -1,0 +1,4 @@
+module CSystemQtWidgets [system] {
+    header "shim.h"
+    export *
+}

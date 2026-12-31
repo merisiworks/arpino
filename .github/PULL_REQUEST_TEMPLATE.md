@@ -8,7 +8,7 @@
 
 ## How you checked it
 
-<!-- The tests that you ran and the result. If you tried it on a real Mac, name the macOS version, the keyboard and the layout. -->
+<!-- The tests that you ran and the result. Include the operating system and keyboard layout. For Linux, include the Plasma version and whether the session used virtual devices. -->
 
 ## What you did not check
 

@@ -1,6 +1,6 @@
 # Support
 
-Start with [Troubleshooting](../docs/troubleshooting.md). It explains each message of the Arpino menu, and what to do when a key or a click does not work.
+On Arch Linux, start with the [Linux checks](../platforms/linux/README.md#device-access). On a Mac, start with [Troubleshooting](../docs/troubleshooting.md). It explains each message of the Arpino menu, and what to do when a key or a click does not work.
 
 ## Ask a question
 
@@ -13,8 +13,7 @@ We read every issue, but we do not promise a reply time.
 
 Tell us:
 
-- the version of Arpino. It is the last line of the Arpino menu.
-- the version of macOS.
+- the version of Arpino and your operating system. On Linux, include the Plasma version and how you installed Arpino.
 - your keyboard, its layout, and any remapping: QMK, ZMK, Karabiner or another tool.
 - what you did, what you expected, and what happened.
 
@@ -22,9 +21,9 @@ Describe the problem in general words. For example, write “a text field in a b
 
 ## If Arpino seems stuck
 
-1. Press ⌃⌥⌘P, or choose **Pause Arpino** in its menu. Arpino then asks macOS to release any mouse button that it holds.
+1. On Arch Linux press **Left Ctrl + Right Ctrl + Escape** for emergency release. On a Mac press ⌃⌥⌘P or choose **Pause Arpino**. Confirm the mouse button is free.
 2. Choose **Quit Arpino**.
-3. Open Arpino again.
+3. Check your saved Pointer Actions choice before restarting. On Linux, Emergency Release pauses the current run. A restart can enable clicks again.
 
 ## Security problems
 

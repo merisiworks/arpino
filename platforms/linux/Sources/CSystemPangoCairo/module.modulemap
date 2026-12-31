@@ -1,0 +1,4 @@
+module CSystemPangoCairo [system] {
+    header "shim.h"
+    export *
+}

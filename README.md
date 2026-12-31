@@ -5,17 +5,17 @@
 <h1 align="center">Arpino</h1>
 
 <p align="center">
-  <strong>Use your keyboard to point, click, drag and scroll on your Mac.</strong>
+  <strong>Use your keyboard to point, click, drag and scroll on your Mac or Arch Linux desktop.</strong>
 </p>
 
 <p align="center">
   <a href="https://merisi.works/pages/arpino-tutorial"><strong>Try it in your browser</strong></a>
-  &nbsp;·&nbsp; <a href="https://github.com/merisiworks/arpino/releases/latest">Download</a>
-  &nbsp;·&nbsp; <a href="INSTALL.md">Install</a>
+  &nbsp;·&nbsp; <a href="https://github.com/merisiworks/arpino/releases/latest">Download for Mac</a>
+  &nbsp;·&nbsp; <a href="platforms/linux/README.md">Arch Linux preview</a>
   &nbsp;·&nbsp; <a href="docs/guide.md">User guide</a>
 </p>
 
-Tap **Right Command** to open the grid. Type the two letters over your target. Press **Space** to click.
+On a Mac, tap **Right Command** to open the grid. On Arch Linux, tap **Right Ctrl**. Type the two letters over your target. Press **Space** to click.
 
 <picture>
   <source media="(prefers-color-scheme: light)" srcset="docs/media/grid-light.svg">
@@ -26,7 +26,7 @@ The same keys always reach the same spot. Once you know the letters, you can typ
 
 ## Quick Mode
 
-Tap **Right Option** to label the controls in a window. Type a label and press **Space**. To find a control by name, press **/**.
+Tap **Right Option** on a Mac or **Right Alt** on Linux to label the controls in a window. Type a label and press **Space**. To find a control by name, press **/**.
 
 <picture>
   <source media="(prefers-color-scheme: light)" srcset="docs/media/quick-light.svg">
@@ -63,6 +63,12 @@ Press **U** to pick up an item. Choose its destination and press **U** again to 
 <sub>These animations use the same simplified examples as the [interactive tutorial](https://merisi.works/pages/arpino-tutorial).</sub>
 
 ## Get started
+
+### Arch Linux preview
+
+[Install Arpino with pacman](platforms/linux/README.md#install-with-pacman) on an x86_64 PC running KDE Plasma on Wayland. Read [Device access](platforms/linux/README.md#device-access) before granting permissions. A new profile starts with Pointer Actions off. Press **Left Ctrl + Right Ctrl + Escape** for emergency release.
+
+### macOS
 
 Arpino is free and open source for Apple silicon Macs running macOS 27.2 or later. [Download the signed, notarized ZIP](https://github.com/merisiworks/arpino/releases/latest) or use Homebrew.
 

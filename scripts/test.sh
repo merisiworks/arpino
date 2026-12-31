@@ -13,7 +13,11 @@ trap 'rm -f "$log"' EXIT
 # With the SF Symbols app, Swift Testing would print another check mark.
 SWT_SF_SYMBOLS_ENABLED=0 swift test --no-parallel 2>&1 | tee "$log"
 
-targets="$(grep -c '\.testTarget(' Package.swift)"
+# Count only the test targets enabled on this operating system.
+targets="$(swift package dump-package | python3 -c '
+import json, sys
+print(sum(t["type"] == "test" for t in json.load(sys.stdin)["targets"]))
+')"
 passed="$(grep -c '^✔ Test run with [1-9][0-9]* tests .*passed' "$log" || true)"
 if [ "$passed" != "$targets" ]; then
   printf 'error: %s of %s test targets passed.\n' "$passed" "$targets" >&2

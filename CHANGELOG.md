@@ -4,7 +4,7 @@ This file lists every change that a person can see. The newest version is first.
 
 ## Unreleased
 
-Nothing yet.
+The [Arch Linux preview](platforms/linux/release-notes.md) brings the pointing engine and settings format to KDE Plasma on Wayland. Linux releases have their own version numbers.
 
 ## 1.0.1
 
