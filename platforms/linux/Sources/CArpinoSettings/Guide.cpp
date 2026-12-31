@@ -328,8 +328,10 @@ void GettingStarted::refresh() {
 void GettingStarted::refreshDiscovery() {
     const auto state = discovery->state();
     next->setText(state == DesktopAccessibility::State::Off ? "Not now" : "Next");
-    if (state == DesktopAccessibility::State::On && !quick.isEmpty() && quick != "No shortcut")
-        hint->setText(QString("%1 in a supported app to see labels in Quick Mode.").arg(quick));
+    if (state == DesktopAccessibility::State::On && availability == "access")
+        hint->setText("Choose Next to check device access before trying the grid or Quick Mode.");
+    else if (state == DesktopAccessibility::State::On && !quick.isEmpty() && quick != "No shortcut")
+        hint->setText(QString("Switch to Firefox or another supported app. %1 to see Quick Mode labels.").arg(quick));
     else
         hint->setText("You can change this later in Settings → General → Control discovery.");
 }

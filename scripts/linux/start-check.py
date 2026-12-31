@@ -349,7 +349,9 @@ def welcome_checks(command, access, desktop):
                     enable = "Enable Desktop Accessibility…"
                     press(enable)
                     control("button", "Enable Accessibility")
-                    press("Cancel")
+                    cancel = control("button", "Cancel")
+                    assert wait(lambda: access["focused_default"](cancel))
+                    access["activate"](cancel)
                     assert wait(lambda: not access["find"](desktop, "button", "Enable Accessibility"))
                     press("Not now")
                     control("label", "Check desktop access")
@@ -359,6 +361,7 @@ def welcome_checks(command, access, desktop):
                     press(enable)
                     press("Enable Accessibility")
                 control("label", "Desktop accessibility is on for your account.")
+                control("label", "Choose Next to check device access before trying the grid or Quick Mode.")
                 assert desktop_accessibility() is True
                 assert not access["find"](desktop, "button", "Enable Desktop Accessibility…")
                 assert not access["find"](desktop, "check box", "Enable desktop accessibility")

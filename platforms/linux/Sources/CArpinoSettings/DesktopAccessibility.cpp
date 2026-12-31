@@ -126,6 +126,9 @@ void DesktopAccessibility::confirm(bool value) {
     auto question = new QMessageBox(QMessageBox::Question, "Desktop Accessibility",
         value ? "Enable desktop accessibility for your account?" : "Turn off desktop accessibility for your account?",
         QMessageBox::Cancel, this);
+    // Plasma's native message box can select the first accept button even
+    // with Cancel set as the default. Keep keyboard focus under Qt's control.
+    question->setOption(QMessageBox::Option::DontUseNativeDialog);
     question->setAttribute(Qt::WA_DeleteOnClose);
     question->setInformativeText(value
         ? "Other accessibility tools in this session can also inspect controls in your apps. "
@@ -134,12 +137,14 @@ void DesktopAccessibility::confirm(bool value) {
           "Arpino’s grid will still work.");
     auto apply = question->addButton(value ? "Enable Accessibility" : "Turn Off Accessibility", QMessageBox::AcceptRole);
     question->setDefaultButton(QMessageBox::Cancel);
+    question->setEscapeButton(QMessageBox::Cancel);
     connect(question, &QDialog::finished, this, [this, question, apply, value] {
         busy = false;
         if (question->clickedButton() == apply) setEnabledOnDesktop(value);
         else refresh();
     });
     question->open();
+    question->button(QMessageBox::Cancel)->setFocus();
 }
 
 void DesktopAccessibility::setEnabledOnDesktop(bool value) {

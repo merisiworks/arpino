@@ -113,7 +113,7 @@ def enable_from_guide():
             check_status(False)
             press("Enable Accessibility")
             control("label", "Desktop accessibility is on for your account.")
-            control("label", "Tap Right Alt in a supported app to see labels in Quick Mode.")
+            control("label", "Switch to Firefox or another supported app. Tap Right Alt to see Quick Mode labels.")
             wait(lambda: preference("org.gnome.desktop.interface", "toolkit-accessibility"))
             press("Next")
             control("label", "Open the grid")

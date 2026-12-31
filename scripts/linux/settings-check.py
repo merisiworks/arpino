@@ -278,7 +278,9 @@ def desktop_accessibility():
                 confirm = "Turn Off Accessibility" if current else "Enable Accessibility"
                 activate(box)
                 button(confirm)
-                activate(button("Cancel"))
+                cancel = button("Cancel")
+                wait(lambda: access["focused_default"](cancel))
+                activate(cancel)
                 wait(lambda: not find(desktop, "button", confirm))
                 assert status() == checked(box) == current
                 activate(box)

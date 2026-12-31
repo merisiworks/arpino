@@ -54,6 +54,13 @@ def find(parent, role, name):
             if result := find(child, role, name):
                 return result
 
+def focused_default(node):
+    # Plasma can replace a dialog's requested default when it opens.
+    # Check what a keyboard user actually gets after focus settles.
+    node.clear_cache()
+    states = node.get_state_set()
+    return states.contains(Atspi.StateType.IS_DEFAULT) and states.contains(Atspi.StateType.FOCUSED)
+
 def activate(node):
     for index in range(node.get_n_actions()):
         if Atspi.Action.get_action_name(node, index).lower() in ("toggle", "press", "click"):
