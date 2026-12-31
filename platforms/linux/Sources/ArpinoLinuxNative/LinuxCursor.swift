@@ -44,11 +44,12 @@ public final class LinuxKWinCursor: LinuxCursorSource, @unchecked Sendable {
             let values = try? JSONDecoder().decode([Double].self, from: Data(String(cString: response).utf8))
             var frame: DesktopRect?
             var client: LinuxWindowClient?
-            if let values, values.count == 9 {
+            if let values, values.count == 11 {
                 frame = DesktopRect(x: values[0], y: values[1], width: values[2], height: values[3])
                 if let pid = Int32(exactly: values[4]) {
-                    client = LinuxWindowClient(pid: pid, frame: DesktopRect(
-                        x: values[5], y: values[6], width: values[7], height: values[8]))
+                    let content = DesktopRect(x: values[5], y: values[6], width: values[7], height: values[8])
+                    client = LinuxWindowClient(pid: pid, frame: content,
+                                               bufferOrigin: DesktopPoint(x: values[9], y: values[10]))
                 }
             }
             cursor.windows.answer(number, frame: frame, client: client)

@@ -258,6 +258,42 @@ def legacy_actions():
                 window.kill()
     print("PASS   Legacy layout upgrades only after an edit, preserving the drag key and exact backup", flush=True)
 
+def desktop_accessibility():
+    # Only the throwaway bus started by accessible-session.py. Keep Qt on
+    # this bus even when the desktop property itself is off.
+    assert access["bus"].startswith("unix:path=" + os.environ["XDG_RUNTIME_DIR"] + "/")
+    def status():
+        value = subprocess.check_output(["busctl", "--user", "get-property", "org.a11y.Bus",
+                                         "/org/a11y/bus", "org.a11y.Status", "IsEnabled"], text=True)
+        assert value.strip() in ("b true", "b false")
+        return value.strip() == "b true"
+
+    original = status()
+    for current in (original, not original):
+        with subprocess.Popen([program]) as window:
+            try:
+                wait(lambda: control("dialog", "Arpino Settings").get_process_id() == window.pid)
+                box = control("check box", "Enable desktop accessibility")
+                wait(lambda: enabled(box) and checked(box) == current)
+                confirm = "Turn Off Accessibility" if current else "Enable Accessibility"
+                activate(box)
+                button(confirm)
+                activate(button("Cancel"))
+                wait(lambda: not find(desktop, "button", confirm))
+                assert status() == checked(box) == current
+                activate(box)
+                activate(button(confirm))
+                wait(lambda: enabled(box) and checked(box) != current and status() != current)
+                assert not enabled(button("Undo")) and not settings.exists()
+                assert not (directory / "pointer-actions.json").exists()
+                activate(button("Close"))
+                assert window.wait(timeout=3) == 0
+            finally:
+                if window.poll() is None:
+                    window.kill()
+    assert status() == original
+    print("PASS   Desktop accessibility follows the session, with confirmation and no profile writes", flush=True)
+
 def test(window):
     wait(lambda: control("dialog", "Arpino Settings").get_process_id() == window.pid)
     assert not enabled(button("Undo"))
@@ -382,6 +418,7 @@ with tempfile.TemporaryDirectory() as tmp:
         subprocess.run(["cc", "-o", screenshot, here.with_name("screenshot.c"), *flags.split()], check=True)
     permissions()
     login_setting()
+    desktop_accessibility()
     for run in ("edit", "restore", "recovery"):
         if run == "recovery":
             settings.write_text("{ damaged")

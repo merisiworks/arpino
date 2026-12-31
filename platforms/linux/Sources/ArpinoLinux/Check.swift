@@ -29,6 +29,7 @@ private struct AccessReport: Encodable {
     let format = 1
     let version: String
     let savedPointerActions: Bool
+    var desktopAccessibility: Bool?
     var checks: [Check] = []
     var ready: Bool { checks.allSatisfy(\.ok) }
 }
@@ -137,6 +138,14 @@ func runCheck(json: Bool) -> Int32 {
         }
     } else {
         record("Configuration", false, "The default settings file is missing or invalid. Reinstall the complete package.")
+    }
+    // Optional. The grid can still point anywhere without AT-SPI.
+    let discovery = arpino_accessibility_enabled()
+    if discovery >= 0 { report.desktopAccessibility = discovery != 0 }
+    switch report.desktopAccessibility {
+    case true: terminal("ok       Desktop accessibility is on. Apps choose which controls to expose.")
+    case false: terminal("OPTIONAL Desktop accessibility is off. For Firefox, enable it in Settings → General.")
+    case nil: terminal("OPTIONAL Desktop accessibility is unavailable. Check the AT-SPI service.")
     }
     if json {
         guard let data = try? JSONEncoder().encode(report) else { return 2 }

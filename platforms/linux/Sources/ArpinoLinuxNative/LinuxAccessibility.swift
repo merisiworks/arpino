@@ -10,10 +10,12 @@ import MerisiCore
 /// survives a Quick session.
 final class LinuxAccessibility: LinuxButtonNaming, @unchecked Sendable {
     private let connection: OpaquePointer
+    let isGecko: Bool
 
     init?(pid: Int32, deadline: UInt64) {
         guard let opened = arpino_accessible_open(pid, deadline) else { return nil }
         connection = opened
+        isGecko = arpino_accessible_is_gecko(opened) != 0
     }
 
     deinit { arpino_accessible_close(connection) }
@@ -63,9 +65,19 @@ final class LinuxAccessibility: LinuxButtonNaming, @unchecked Sendable {
         case ATSPI_ROLE_SEPARATOR: kind = .ignore
         default: kind = .container
         }
+        // On Wayland, Gecko often omits SHOWING below the window. In
+        // that case require OPAQUE too. Even a CSS opacity-zero link can
+        // report VISIBLE and accept hits. Never relax the window check.
+        let showing = has(ATSPI_STATE_SHOWING) || (isGecko && kind != .window && has(ATSPI_STATE_OPAQUE))
+        var visible = has(ATSPI_STATE_VISIBLE) && showing && !has(ATSPI_STATE_DEFUNCT)
+        if isGecko && visible && role == ATSPI_ROLE_INTERNAL_FRAME.rawValue {
+            // A zero-size iframe may still contain links with nonempty
+            // bounds. Do not request its document or expose those links.
+            visible = try !isUnrendered(bounds(path))
+        }
         return LinuxAccessibleFacts(
             kind: kind, nativeRole: role, active: has(ATSPI_STATE_ACTIVE),
-            visible: has(ATSPI_STATE_VISIBLE) && has(ATSPI_STATE_SHOWING) && !has(ATSPI_STATE_DEFUNCT),
+            visible: visible,
             sensitive: has(ATSPI_STATE_SENSITIVE))
     }
 

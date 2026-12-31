@@ -59,7 +59,7 @@ if Context.environment["ARPINO_LINUX_NATIVE"] == "1" {
         .systemLibrary(name: "CSystemQtWidgets", path: sources + "CSystemQtWidgets", pkgConfig: "Qt6Widgets"),
         .target(
             name: "CArpinoSettings", dependencies: ["CSystemQtWidgets"], path: sources + "CArpinoSettings",
-            linkerSettings: [.linkedLibrary("Qt6Widgets"), .linkedLibrary("Qt6Gui"), .linkedLibrary("Qt6Core")]
+            linkerSettings: [.linkedLibrary("Qt6Widgets"), .linkedLibrary("Qt6Gui"), .linkedLibrary("Qt6DBus"), .linkedLibrary("Qt6Core")]
         ),
         .executableTarget(
             name: "ArpinoLinuxSettings",

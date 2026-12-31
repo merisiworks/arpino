@@ -38,11 +38,21 @@ public protocol LinuxButtonNaming: LinuxAccessibleApplication {
 /// One connection, bound by the bus to the owner PID of one KWin window.
 /// All methods are synchronous, called serially away from the keyboard.
 public protocol LinuxAccessibleApplication: AnyObject, Sendable {
+    var isGecko: Bool { get }
     func setDeadline(_ deadline: UInt64)
     func children(of path: String?, limit: Int) throws -> [String]
     func facts(_ path: String) throws -> LinuxAccessibleFacts
     func bounds(_ path: String) throws -> DesktopRect
     func hit(window: String, control: String, at point: DesktopPoint, role: TargetControlRole) throws -> Bool
+}
+
+public extension LinuxAccessibleApplication {
+    var isGecko: Bool { false }
+
+    /// Gecko uses this exact sentinel for nodes without a rendered box.
+    func isUnrendered(_ bounds: DesktopRect) -> Bool {
+        isGecko && bounds == DesktopRect(x: -1, y: -1, width: -1, height: -1)
+    }
 }
 
 public enum LinuxControlReadError: Error {
@@ -102,11 +112,9 @@ final class LinuxControlReader: @unchecked Sendable {
             active = path
         }
         guard let active else { throw LinuxControlReadError.unavailable }
-        let frame = try app.bounds(active), client = window.client.frame
-        // AT-SPI rounds to integer logical units. Allow only that rounding.
-        guard frame.isFiniteAndPositive, frame.x == 0, frame.y == 0,
-              abs(frame.width - client.width) < 1, abs(frame.height - client.height) < 1
-        else { throw LinuxControlReadError.unavailable }
+        guard try window.matchesRoot(app.bounds(active), gecko: app.isGecko) else {
+            throw LinuxControlReadError.unavailable
+        }
         return active
     }
 
@@ -114,7 +122,9 @@ final class LinuxControlReader: @unchecked Sendable {
     /// the front window. Return false if any password or terminal is present.
     private func walk(root: String, deadline: UInt64, current: () -> Bool,
                       visit: (String, LinuxAccessibleFacts, TargetControlRole, [String]?) throws -> Void) throws -> Bool {
-        let limit = 1_024
+        // Web pages include many off-screen paragraphs and containers.
+        // Keep the same time and control limits, including for Gecko.
+        let limit = app.isGecko ? 4_096 : 1_024
         var pending = [(root, 0)], seen = Set<String>(), allowsNames = true
         while let (path, depth) = pending.popLast() {
             guard current(), window.current() else { throw LinuxControlReadError.cancelled }
@@ -131,7 +141,11 @@ final class LinuxControlReader: @unchecked Sendable {
             case .ignore, .decoration, .protectedInput: continue
             case .window, .container:
                 guard path == root || facts.kind == .container else { continue }
-                let children = try app.children(of: path, limit: limit - seen.count - pending.count)
+                let remaining = limit - seen.count - pending.count
+                var children = try app.children(of: path, limit: remaining)
+                if path == root && app.isGecko && children.isEmpty {
+                    children = try waitForFrame(root, limit: remaining, deadline: deadline, current: current)
+                }
                 pending.append(contentsOf: children.reversed().map { ($0, depth + 1) })
             case .control(.selectableItem):
                 // A row with interactive descendants is a container. Label
@@ -151,6 +165,29 @@ final class LinuxControlReader: @unchecked Sendable {
             }
         }
         return allowsNames
+    }
+
+    /// Enabling accessibility while Firefox is running can register an
+    /// empty frame before it publishes its controls. Retry only that frame
+    /// on the discovery worker, within the original scan's time limit.
+    private func waitForFrame(_ root: String, limit: Int, deadline: UInt64,
+                              current: () -> Bool) throws -> [String] {
+        // A fullscreen window may need a second. Reserve the rest of
+        // Quick Mode's budget for the controls. Guided has a shorter deadline.
+        for _ in 0..<48 {
+            guard current(), window.current() else { throw LinuxControlReadError.cancelled }
+            guard Self.deadline(from: now(), budget: 25_000_000) < deadline else {
+                throw LinuxControlReadError.timedOut
+            }
+            Thread.sleep(forTimeInterval: 0.025)
+            guard current(), window.current() else { throw LinuxControlReadError.cancelled }
+            let children = try app.children(of: root, limit: limit)
+            if !children.isEmpty {
+                guard try activeRoot() == root else { throw LinuxControlReadError.unavailable }
+                return children
+            }
+        }
+        throw LinuxControlReadError.incomplete
     }
 
     private func simpleItem(_ children: [String]) throws -> Bool {
@@ -175,8 +212,9 @@ final class LinuxControlReader: @unchecked Sendable {
             var controls = [LinuxAccessibleControl]()
             let allowsNames = try walk(root: root, deadline: deadline, current: current) { path, facts, role, children in
                 let bounds = try app.bounds(path)
+                if app.isUnrendered(bounds) { return }
                 guard bounds.isFiniteAndPositive else { throw LinuxControlReadError.incomplete }
-                guard var frame = window.project(bounds) else { return }
+                guard var frame = window.project(bounds, gecko: app.isGecko) else { return }
                 let point: DesktopPoint
                 if let search {
                     guard let chosen = try search.point(in: frame, role: role) else { return }
@@ -196,7 +234,7 @@ final class LinuxControlReader: @unchecked Sendable {
                     }
                     point = chosen
                 }
-                guard let local = window.localPoint(point), bounds.contains(local) else {
+                guard let local = window.hitPoint(point, in: bounds, gecko: app.isGecko) else {
                     if guidance != nil || search?.isGuided == true { throw LinuxControlReadError.incomplete }
                     return
                 }
@@ -228,11 +266,18 @@ final class LinuxControlReader: @unchecked Sendable {
         try walk(root: root, deadline: deadline, current: current) { _, _, _, _ in }
     }
 
-    private func name(_ control: LinuxAccessibleControl, deadline: UInt64,
+    private func name(_ control: LinuxAccessibleControl, root: String, deadline: UInt64,
                       current: () -> Bool) throws -> String? {
         guard let source = app as? any LinuxButtonNaming,
               QuickModeSearch.namedRoles.contains(control.candidate.role),
               current(), window.current(), now() < deadline else { throw LinuxControlReadError.cancelled }
+        if app.isGecko {
+            // SHOWING is unreliable here. Prove visibility again before
+            // requesting even a button name. Do not read link or field text.
+            guard try app.bounds(control.path) == control.bounds,
+                  try app.hit(window: root, control: control.path, at: control.local,
+                              role: control.candidate.role) else { throw LinuxControlReadError.unavailable }
+        }
         let name = try source.buttonName(control.path, nativeRole: control.nativeRole)
         guard current(), window.current(), now() < deadline else { throw LinuxControlReadError.cancelled }
         let after = try app.facts(control.path)
@@ -256,7 +301,7 @@ final class LinuxControlReader: @unchecked Sendable {
                       try permitsNames(root: catalog.root, deadline: deadline, current: current) else { return [:] }
                 var result = [TargetCandidateToken: String]()
                 for control in catalog.controls where QuickModeSearch.namedRoles.contains(control.candidate.role) {
-                    result[control.candidate.token] = try name(control, deadline: deadline, current: current)
+                    result[control.candidate.token] = try name(control, root: catalog.root, deadline: deadline, current: current)
                 }
                 guard try permitsNames(root: catalog.root, deadline: deadline, current: current),
                       try activeRoot() == catalog.root, current(), window.current(), now() < deadline else { return [:] }
@@ -275,7 +320,7 @@ final class LinuxControlReader: @unchecked Sendable {
             guard (try? activeRoot()) == root else { return false }
             if let expectedName {
                 guard (try? permitsNames(root: root, deadline: deadline, current: current)) == true,
-                      let actual = try? name(control, deadline: deadline, current: current),
+                      let actual = try? name(control, root: root, deadline: deadline, current: current),
                       actual.utf8.elementsEqual(expectedName.utf8) else { return false }
             }
             if let children = control.itemChildren {

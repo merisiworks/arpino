@@ -152,7 +152,7 @@ void SettingsDialog::setLegend(const QJsonObject &labels) {
         for (int i = 0; i < box->count(); ++i)
             box->setItemText(i, printed(box->itemData(i).toString()));
     }
-    exactHelp->setText(QString("Aim at the exact grid position. Press %1 for a nearby suggestion when you want one.")
+    exactHelp->setText(QString("Aim at the grid mark. Press %1 for a nearby control.")
                        .arg(printed("C")));
     actionHelp->setText("Hold an action key to adjust the target with the arrows. "
                         "Release to act, or press Escape to cancel. Backspace goes back a step.");

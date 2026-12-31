@@ -3,7 +3,7 @@
 /// The bus link supplies report(), windowAnswer(), changed() and ownPID.
 let linuxKWinScript = """
     let watched = null, token = 0;
-    const signals = ['activeChanged', 'frameGeometryChanged', 'clientGeometryChanged', 'closed',
+    const signals = ['activeChanged', 'frameGeometryChanged', 'clientGeometryChanged', 'bufferGeometryChanged', 'closed',
                      'minimizedChanged', 'hiddenChanged', 'moveResizedChanged'];
     function stop() {
         const w = watched;
@@ -57,9 +57,9 @@ let linuxKWinScript = """
             if (parts[1] === 'end') {
                 if (id === token) stop();
             } else if (parts[1] === 'watch' ? observe(id) : parts[1] === 'check' && check(id, parts)) {
-                const c = watched.clientGeometry;
+                const c = watched.clientGeometry, b = watched.bufferGeometry;
                 frame = [watched.x, watched.y, watched.width, watched.height,
-                         watched.pid, c.x, c.y, c.width, c.height];
+                         watched.pid, c.x, c.y, c.width, c.height, b.x, b.y];
             }
         } catch (_) { stop(); }
         windowAnswer(serial, JSON.stringify(frame));

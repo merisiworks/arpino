@@ -12,7 +12,7 @@ fixture=${2:-}
 if [ -z "$fixture" ]; then fixture="$("$here/build.sh" debug | tail -1)/arpino-selftest"; fi
 outputs=()
 if [ -n "${1:-}" ]; then outputs+=("$1"); fi
-read -ra flags <<< "$(pkg-config --cflags --libs Qt6Widgets Qt6Test)"
+read -ra flags <<< "$(pkg-config --cflags --libs Qt6Widgets Qt6DBus Qt6Test)"
 c++ -std=c++17 -Wall -Wextra -Werror -fPIC -I"$src" -I"$src/include" "$src"/*.cpp \
     "$here/settings-keyboard.cpp" -o "$work/check" "${flags[@]}"
 env -u DISPLAY -u WAYLAND_DISPLAY -u WAYLAND_SOCKET -u DBUS_SESSION_BUS_ADDRESS -u AT_SPI_BUS_ADDRESS \

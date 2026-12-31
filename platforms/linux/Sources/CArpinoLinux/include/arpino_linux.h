@@ -190,10 +190,13 @@ uint32_t arpino_display_keymap_groups(ArpinoDisplay *display);
 uint32_t arpino_display_key_symbol(ArpinoDisplay *display, uint32_t group, uint16_t code, int shifted);
 
 /* ---- AT-SPI on a dedicated connection for a single process ----------- */
+/* Optional desktop-wide status. Reading it never requests a change. */
+int arpino_accessibility_enabled(void);
 typedef struct ArpinoAccessibleApp ArpinoAccessibleApp;
 typedef void (*ArpinoAccessibleChild)(void *context, const char *path);
 ArpinoAccessibleApp *arpino_accessible_open(int32_t pid, uint64_t deadline);
 void arpino_accessible_close(ArpinoAccessibleApp *app);
+int arpino_accessible_is_gecko(const ArpinoAccessibleApp *app);
 void arpino_accessible_deadline(ArpinoAccessibleApp *app, uint64_t deadline);
 /* NULL path denotes the application root. Child paths are borrowed. */
 int arpino_accessible_children(ArpinoAccessibleApp *app, const char *path, int limit,

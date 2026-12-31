@@ -11,6 +11,7 @@
 struct ArpinoAccessibleApp {
     sd_bus *bus;
     uint64_t deadline;
+    int gecko;
     char owner[256];  /* unique bus name for this connection's lifetime */
 };
 
@@ -21,6 +22,17 @@ static int budget(sd_bus *bus, uint64_t deadline) {
     if (now >= deadline) return 0;
     uint64_t usec = (deadline - now) / 1000 + 1;
     return sd_bus_set_method_call_timeout(bus, usec < 50000 ? usec : 50000) >= 0;
+}
+
+int arpino_accessibility_enabled(void) {
+    sd_bus *user = NULL;
+    int enabled = 0;
+    int r = sd_bus_open_user(&user);
+    if (r >= 0) r = sd_bus_set_method_call_timeout(user, 250000);
+    if (r >= 0) r = sd_bus_get_property_trivial(user, "org.a11y.Bus", "/org/a11y/bus",
+                                                "org.a11y.Status", "IsEnabled", NULL, 'b', &enabled);
+    sd_bus_close_unref(user);
+    return r < 0 ? r : enabled != 0;
 }
 
 static sd_bus *accessibility_bus(uint64_t deadline) {
@@ -73,10 +85,21 @@ ArpinoAccessibleApp *arpino_accessible_open(int32_t pid, uint64_t deadline) {
     if (!app) return NULL;
     app->deadline = deadline;
     app->bus = accessibility_bus(deadline);
-    if (app->bus && find_owner(app, pid)) return app;
+    if (app->bus && find_owner(app, pid) && budget(app->bus, deadline)) {
+        /* Ask the verified owner for its toolkit, never its app or window name.
+           Toolkit conventions do not establish window identity. */
+        char *toolkit = NULL;
+        if (sd_bus_get_property_string(app->bus, app->owner, ATSPI_DBUS_PATH_ROOT,
+                                       ATSPI_DBUS_INTERFACE_APPLICATION, "ToolkitName", NULL, &toolkit) >= 0)
+            app->gecko = !strcmp(toolkit, "Gecko");
+        free(toolkit);
+        return app;
+    }
     arpino_accessible_close(app);
     return NULL;
 }
+
+int arpino_accessible_is_gecko(const ArpinoAccessibleApp *app) { return app->gecko; }
 
 void arpino_accessible_close(ArpinoAccessibleApp *app) {
     if (!app) return;
@@ -109,6 +132,24 @@ int arpino_accessible_children(ArpinoAccessibleApp *app, const char *path, int l
     return r < 0 ? r : count;
 }
 
+/* Gecko fetches geometry and hit information from a content process on
+   demand. Its first reply may be null. Wait for the document's own extents
+   before visiting its children, on the discovery worker's original budget.
+   This query never counts as a hit on a control. */
+static int gecko_document(ArpinoAccessibleApp *app, const char *path) {
+    if (!budget(app->bus, app->deadline)) return -ETIMEDOUT;
+    sd_bus_call_method(app->bus, app->owner, path, ATSPI_DBUS_INTERFACE_COMPONENT,
+                       "GetAccessibleAtPoint", NULL, NULL, "iiu", 0, 0, (uint32_t)ATSPI_COORD_TYPE_WINDOW);
+    for (uint64_t wait = 1000000;; wait *= 2) {
+        int32_t bounds[4];
+        if (arpino_accessible_bounds(app, path, bounds) < 0) return -EIO;
+        if (bounds[2] > 0 && bounds[3] > 0) return 0;
+        uint64_t now = arpino_now();
+        if (wait > 16000000 || now >= app->deadline || wait >= app->deadline - now) return -ETIMEDOUT;
+        arpino_poll(NULL, 0, wait);
+    }
+}
+
 int arpino_accessible_facts(ArpinoAccessibleApp *app, const char *path, uint32_t *role, uint64_t *states) {
     if (!budget(app->bus, app->deadline)) return -ETIMEDOUT;
     sd_bus_message *reply = NULL;
@@ -124,7 +165,10 @@ int arpino_accessible_facts(ArpinoAccessibleApp *app, const char *path, uint32_t
     if (r > 0) r = sd_bus_message_read(reply, "uu", &low, &high);
     if (r > 0) *states = ((uint64_t)high << 32) | low;
     sd_bus_message_unref(reply);
-    return r > 0 ? 0 : -EIO;
+    if (r <= 0) return -EIO;
+    if (app->gecko && *role == ATSPI_ROLE_DOCUMENT_WEB && (*states & (1ULL << ATSPI_STATE_VISIBLE))
+        && !(*states & (1ULL << ATSPI_STATE_DEFUNCT))) return gecko_document(app, path);
+    return 0;
 }
 
 /* Keep the property request next to a fresh native role and state check.
@@ -139,9 +183,9 @@ int arpino_accessible_button_name(ArpinoAccessibleApp *app, const char *path, ui
     case ATSPI_ROLE_SWITCH: case ATSPI_ROLE_RADIO_BUTTON: break;
     default: return -EPERM;
     }
-    const uint64_t required = (1ULL << ATSPI_STATE_SENSITIVE) | (1ULL << ATSPI_STATE_VISIBLE) |
-                              (1ULL << ATSPI_STATE_SHOWING);
-    if ((states & required) != required ||
+    const uint64_t required = (1ULL << ATSPI_STATE_SENSITIVE) | (1ULL << ATSPI_STATE_VISIBLE);
+    const uint64_t showing = (1ULL << ATSPI_STATE_SHOWING) | (app->gecko ? 1ULL << ATSPI_STATE_OPAQUE : 0);
+    if ((states & required) != required || !(states & showing) ||
         (states & ((1ULL << ATSPI_STATE_EDITABLE) | (1ULL << ATSPI_STATE_DEFUNCT)))) return -EPERM;
     if (!budget(app->bus, app->deadline)) return -ETIMEDOUT;
     sd_bus_message *reply = NULL;
@@ -197,6 +241,10 @@ int arpino_accessible_hit(ArpinoAccessibleApp *app, const char *window, const ch
                 break;
             }
         }
+        // A different hit on a deep web page can be dozens of ancestors
+        // from the frame. Reject this control at the ancestry limit. A
+        // guided query still treats a mismatch as incomplete.
+        if (app->gecko && i == 7) { belongs = 0; break; }
         if (!budget(app->bus, app->deadline)) break;
         sd_bus_message *parent = NULL;
         r = sd_bus_get_property(app->bus, app->owner, node, ATSPI_DBUS_INTERFACE_ACCESSIBLE,

@@ -17,7 +17,7 @@ The [Arch preview](https://github.com/merisiworks/arpino/releases/tag/linux-v0.3
   trap 'rm -rf -- "$work"' EXIT
   cd "$work"
   base=https://github.com/merisiworks/arpino/releases/download/linux-v0.3.0
-  pkg=arpino-0.3.0-3-x86_64.pkg.tar.zst
+  pkg=arpino-0.3.0-4-x86_64.pkg.tar.zst
   key=F3373F0E3464A86DA77B1010993E042FAB852A29
   curl -fLsS "$base/$pkg" -o "$pkg"
   curl -fLsS "$base/$pkg.sig" -o arpino.sig
@@ -102,6 +102,14 @@ L ; Q W
 E R T Y
 ```
 
+### Find controls in Firefox and other apps
+
+In **Settings → General → Control discovery**, select **Enable desktop accessibility** and confirm. Close Settings, focus the app and tap **Right Alt** to show labels. You can also use **Guided** with the grid. If the app was already open, give it a moment to publish its controls and try again. Some apps need to be reopened.
+
+This optional switch changes the desktop accessibility setting for your Linux account. Other accessibility clients in your session can inspect controls across apps. The setting stays on when Arpino quits. Turning it off in the same pane can affect screen readers and other tools. Arpino does not edit browser profiles or start a screen reader. The switch is separate from Pointer Actions and from layout imports, resets and backups.
+
+**Check Permissions** and `arpino --check` show the current state. Apps decide which controls they expose. Arpino can skip translucent controls, covered links and very large pages when it cannot verify a target. If a page has no usable labels, **Right Ctrl** still opens the grid.
+
 ### Guided or exact
 
 Choose **Settings → General → Target guidance**. In **Guided**, Arpino looks for controls in the front window. If it can verify the only control in a square, it can move the pointer there. Clear **Move the pointer to the only control in the chosen cell** to keep just the outline. Press Tab or Shift+Tab to cycle controls. C searches nearby. Use a click key to confirm.
@@ -114,7 +122,7 @@ Tap **Right Alt** alone. Type the label of a control in the front window, then p
 
 Use `/` to search available names without spaces, or `//` for the whole name. While searching, letters and digits are text. For a right-click, use Page Down and Enter. If names are missing or ambiguous, type a label instead. Arpino checks the target again just before acting. If a control has moved, changed, become disabled or been covered, choose it again.
 
-Quick Mode and guidance use AT-SPI. Apps may expose buttons, checkboxes, radio buttons, non-password text fields and selectable rows or cells. Name search is limited to buttons, checkboxes and radio buttons. Arpino skips name lookup if it finds protected input. It does not request text-field contents. For a Shift-click range in an app that supports it, hold Shift and use the regular click key on the last row.
+Quick Mode and guidance use AT-SPI. Apps may expose buttons, links, checkboxes, radio buttons, non-password text fields and selectable rows or cells. Use a link’s label to choose it. Name search is limited to buttons, checkboxes and radio buttons. Arpino skips name lookup if it finds protected input. It does not request text-field contents. For a Shift-click range in an app that supports it, hold Shift and use the regular click key on the last row.
 
 ### Free Mode and drag
 
@@ -209,7 +217,7 @@ Both methods preserve your settings. A previously saved Pointer Actions choice c
 
 ## From a source checkout
 
-Use Swift 6.4, a C++17 compiler, pkg-config, Wayland, libxkbcommon, Pango/Cairo, systemd, libpipewire, at-spi2-core and Qt 6 Widgets with the Wayland plugin. The packaged programs link the Swift runtime statically. They still use the desktop libraries. Installation uses Bash, binutils, coreutils, procps-ng and util-linux. Packaging also uses GNU tar and zstd. The release checker needs Python 3.14 or later.
+Use Swift 6.4, a C++17 compiler, pkg-config, Wayland, libxkbcommon, Pango/Cairo, systemd, libpipewire, at-spi2-core and Qt 6 Widgets and Qt 6 D-Bus with the Wayland plugin. The packaged programs link the Swift runtime statically. They still use the desktop libraries. Installation uses Bash, binutils, coreutils, procps-ng and util-linux. Packaging also uses GNU tar and zstd. The release checker needs Python 3.14 or later.
 
 Quit Arpino before the desktop or native checks. Their virtual keyboards and mice appear on the host even when the test windows run in a private KWin session. The portable tests can run while the tray is open.
 
@@ -219,6 +227,13 @@ built=$(scripts/linux/build.sh release)
 scripts/linux/test.sh desktop "$built"
 archive=$(scripts/linux/package.sh "$built")
 scripts/linux/package-check.sh "$archive"
+```
+
+To test Firefox discovery at 145% and in fullscreen at 100%, install Firefox, Bubblewrap, dconf, KScreen and the Python GObject bindings. These checks run offline with a temporary profile, their own desktop settings and no input devices.
+
+```sh
+scripts/linux/firefox-check.py "$built"
+scripts/linux/firefox-check.py "$built" --kiosk
 ```
 
 On Arch x86_64, the following optional steps create and test the native package from the same bundle. They use base-devel, pacman-contrib, desktop-file-utils and bubblewrap. The package test uses a disposable root with its own pacman database.

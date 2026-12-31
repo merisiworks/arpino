@@ -7,11 +7,14 @@ import MerisiCore
 public struct LinuxWindowClient: Sendable, Equatable {
     public let pid: Int32
     public let frame: DesktopRect
+    /// The surface can extend beyond the client to draw a window shadow.
+    public let bufferOrigin: DesktopPoint
 
-    public init?(pid: Int32, frame: DesktopRect) {
-        guard pid > 0, frame.isFiniteAndPositive else { return nil }
+    public init?(pid: Int32, frame: DesktopRect, bufferOrigin: DesktopPoint? = nil) {
+        guard pid > 0, frame.isFiniteAndPositive, bufferOrigin?.isFinite != false else { return nil }
         self.pid = pid
         self.frame = frame
+        self.bufferOrigin = bufferOrigin ?? DesktopPoint(x: frame.x, y: frame.y)
     }
 }
 

@@ -162,12 +162,13 @@ static void checkPermissions(const QString &path) {
                                    "Your saved settings are valid."};
     for (int i = 0; i < titles.size(); ++i)
         rows.append(QJsonObject{{"title", titles[i]}, {"ok", true}, {"detail", descriptions[i]}});
-    auto report = [&](bool saved, int code) {
-        const auto data = QJsonDocument(QJsonObject{{"format", 1}, {"savedPointerActions", saved}, {"checks", rows}});
+    auto report = [&](bool saved, int code, QJsonValue accessibility = QJsonValue::Undefined) {
+        const auto data = QJsonDocument(QJsonObject{{"format", 1}, {"savedPointerActions", saved}, {"checks", rows},
+                                                    {"desktopAccessibility", accessibility}});
         qputenv("ARPINO_FIXTURE_REPORT", data.toJson(QJsonDocument::Compact));
         qputenv("ARPINO_FIXTURE_EXIT", QByteArray::number(code));
     };
-    report(false, 0);
+    report(false, 0, false);
     PermissionsDialog window(QApplication::applicationFilePath());
     window.show();
     auto shows = [&](const QString &text) {
@@ -180,7 +181,12 @@ static void checkPermissions(const QString &path) {
     for (auto button : window.findChildren<QPushButton *>())
         if (button->text() == "Check Again") refresh = button;
     require(QTest::qWaitFor(ready, 3000) && shows("starts in preview") && refresh->isEnabled(), "passive checks");
+    require(shows("Desktop accessibility is off") && shows("Firefox"), "optional discovery advice");
     if (!path.isEmpty()) require(window.grab().save(path + "-ready.png"), "permission picture");
+    report(false, 0, true);
+    QTest::keyClick(refresh, Qt::Key_Space);
+    require(QTest::qWaitFor([&] { return ready() && shows("Desktop accessibility is on"); }, 3000),
+            "desktop status did not refresh");
     rows[0] = QJsonObject{{"title", titles[0]}, {"ok", false},
                           {"detail", "No supported keyboard is readable. Connect a keyboard and check your access to /dev/input."}};
     report(true, 1);
@@ -188,6 +194,7 @@ static void checkPermissions(const QString &path) {
     require(!refresh->isEnabled() && !shows("starts in preview"), "refresh kept the old result");
     require(QTest::qWaitFor([&] { return shows("One check needs attention"); }, 3000) &&
             shows("No supported keyboard") && shows("can move and click"), "did not show failed check");
+    require(shows("Desktop accessibility is unavailable"), "absent optional status was treated as off");
     window.resize(460, 400);
     QApplication::processEvents();
     auto scroll = window.findChild<QScrollArea *>();
@@ -392,6 +399,9 @@ static void run(const QJsonObject &initial, const QSize &size, const QString &pa
     auto hints = window.findChild<QCheckBox *>("hints");
     require(sections && stack && undo && hints && !undo->isEnabled(), "missing initial controls");
     require(stack->count() == 7 && sections->currentItem()->text() == "General", "missing General pane");
+    auto discovery = window.findChild<QCheckBox *>("desktopAccessibility");
+    require(discovery && discovery->isVisible() && !discovery->isEnabled() &&
+            discovery->accessibleDescription().contains("unavailable"), "desktop switch without a session bus");
     auto importButton = fileButton(window, "Import Configuration");
     auto copy = fileButton(window, "Export Configuration");
     auto restore = fileButton(window, "Restore Exported Configuration");

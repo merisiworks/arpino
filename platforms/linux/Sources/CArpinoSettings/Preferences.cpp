@@ -1,6 +1,7 @@
 #include "Settings.hpp"
 #include "ConfigurationFiles.hpp"
 #include "Preview.hpp"
+#include "DesktopAccessibility.hpp"
 #include <QApplication>
 #include <QButtonGroup>
 #include <QCheckBox>
@@ -20,6 +21,7 @@ void SettingsDialog::generalPane(ArpinoLoginUpdate login) {
     auto page = pane("General", "preferences-system",
                      "Arpino pauses keyboard listening while Settings is open.");
     page->setSpacing(7);
+    auto targeting = new QHBoxLayout;
     auto group = new QGroupBox("Target guidance");
     auto options = new QVBoxLayout(group);
     options->setSpacing(4);
@@ -36,7 +38,7 @@ void SettingsDialog::generalPane(ArpinoLoginUpdate login) {
         return label;
     };
     options->addWidget(guided);
-    options->addWidget(detail("Press Tab to cycle through suggested controls. Confirm with an action key."));
+    options->addWidget(detail("Tab cycles suggestions. An action key confirms."));
     auto indent = new QHBoxLayout;
     indent->addSpacing(18);
     indent->addWidget(move);
@@ -45,7 +47,9 @@ void SettingsDialog::generalPane(ArpinoLoginUpdate login) {
     exactHelp = detail({});
     exactHelp->setTextFormat(Qt::PlainText);
     options->addWidget(exactHelp);
-    page->addWidget(group);
+    targeting->addWidget(group, 3);
+    targeting->addWidget(new DesktopAccessibility, 2);
+    page->addLayout(targeting);
     bind("controls.guided", [=](QJsonValue value) {
         guided->setChecked(value.toBool());
         exact->setChecked(!value.toBool());

@@ -3,11 +3,11 @@ import ArpinoLinuxLogic
 import ArpinoLinuxNative
 import Foundation
 
-/// A real, isolated GTK window is changed after discovery. Only the native
+/// The private GTK and Firefox fixtures use real windows. Only the native
 /// validation callbacks run. This process opens no keyboard or pointer device.
 func checkPublicControls(_ step: String) -> Int32 {
     guard ProcessInfo.processInfo.environment["WAYLAND_DISPLAY"]?.hasPrefix("arpino-nested-") == true,
-          ["disable", "rename", "right-control"].contains(step) else { return 3 }
+          ["disable", "rename", "right-control", "firefox"].contains(step) else { return 3 }
     do {
         let compositor = try LinuxCompositor()
         guard let layout = compositor.layout else { throw Failed("missing outputs") }
@@ -33,8 +33,14 @@ func checkPublicControls(_ step: String) -> Int32 {
             ready.signal()
         }
         defer { targets.cancel(sessionGeneration: 1) }
-        guard ready.wait(timeout: .now() + 2) == .success, case .complete(let catalog) = result,
-              catalog.candidates.count == 6, let first = catalog.candidates.first else {
+        guard ready.wait(timeout: .now() + 2) == .success, case .complete(let catalog) = result else {
+            throw Failed("the front window did not provide a catalog")
+        }
+        if step == "firefox" {
+            try checkFirefox(catalog, targets, window)
+            return 0
+        }
+        guard catalog.candidates.count == 6, let first = catalog.candidates.first else {
             throw Failed("expected six usable controls in the private test window")
         }
         try require(first.role == .button && window.isOnTop(at: first.point), "incorrect first control")
