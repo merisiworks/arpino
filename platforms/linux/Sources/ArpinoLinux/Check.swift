@@ -144,7 +144,7 @@ func runCheck(json: Bool) -> Int32 {
     if discovery >= 0 { report.desktopAccessibility = discovery != 0 }
     switch report.desktopAccessibility {
     case true: terminal("ok       Desktop accessibility is on. Apps choose which controls to expose.")
-    case false: terminal("OPTIONAL Desktop accessibility is off. For Firefox, enable it in Settings → General.")
+    case false: terminal("OPTIONAL Desktop accessibility is off. For Firefox, enable it in Getting Started or Settings → General.")
     case nil: terminal("OPTIONAL Desktop accessibility is unavailable. Check the AT-SPI service.")
     }
     if json {

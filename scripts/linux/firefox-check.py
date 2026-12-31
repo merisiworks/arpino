@@ -1,17 +1,18 @@
 #!/usr/bin/python3 -I
-"""Test the real Settings switch and Firefox discovery in a disposable Wayland session."""
+"""Test control discovery from Settings or Getting Started in an isolated Firefox session."""
 import json
 import os
 from pathlib import Path
 import runpy
+import socket
 import subprocess
 import sys
 import time
 
 here = Path(__file__).resolve()
 if sys.argv[1:2] != ["--inside"]:
-    if len(sys.argv) not in (2, 3) or sys.argv[2:] not in ([], ["--kiosk"]):
-        sys.exit("Usage: firefox-check.py <build directory> [--kiosk]")
+    if len(sys.argv) < 2 or set(sys.argv[2:]) - {"--kiosk", "--guide"}:
+        sys.exit("Usage: firefox-check.py <build directory> [--guide] [--kiosk]")
     folder = Path(sys.argv[1]).resolve(strict=True)
     binding = []
     for name in ("arpino", "arpino-settings", "arpino-selftest", "config-v1.linux.default.json"):
@@ -72,7 +73,7 @@ def check_status(expected):
     assert data["desktopAccessibility"] is expected and len(data["checks"]) == 7
     assert preference("org.gnome.desktop.interface", "toolkit-accessibility") is expected
 
-def enable():
+def enable_from_settings():
     with subprocess.Popen([folder / "arpino-settings"]) as settings:
         try:
             app = wait(lambda: application(settings.pid))
@@ -91,6 +92,38 @@ def enable():
             if settings.poll() is None:
                 settings.kill()
 
+def enable_from_guide():
+    # Send the tray's status over the ordinary one-way guide channel. The
+    # real listener is tested separately in start-check.py with virtual devices.
+    send, receive = socket.socketpair(type=socket.SOCK_SEQPACKET)
+    args = [folder / "arpino-settings", "--owner-pid", str(os.getpid()), "--guide"]
+    with send, receive, subprocess.Popen(args, stdin=receive) as guide:
+        try:
+            send.sendall(json.dumps({"event": "status", "availability": "ready", "actions": False,
+                                     "quick": "Tap Right Alt", "status": "Arpino is ready."}).encode())
+            app = wait(lambda: application(guide.pid))
+            def control(role, name):
+                return wait(lambda: access["find"](app, role, name))
+            def press(name):
+                access["activate"](control("button", name))
+            control("label", "Find buttons and links")
+            control("button", "Not now")
+            press("Enable Desktop Accessibility…")
+            control("button", "Enable Accessibility")
+            check_status(False)
+            press("Enable Accessibility")
+            control("label", "Desktop accessibility is on for your account.")
+            control("label", "Tap Right Alt in a supported app to see labels in Quick Mode.")
+            wait(lambda: preference("org.gnome.desktop.interface", "toolkit-accessibility"))
+            press("Next")
+            control("label", "Open the grid")
+            press("Skip guide")
+            press("Close")
+            assert guide.wait(timeout=5) == 0
+        finally:
+            if guide.poll() is None:
+                guide.kill()
+
 check_status(False)
 original_reader = screen_reader()
 output = json.loads(subprocess.check_output(["kscreen-doctor", "-j"]))["outputs"][0]
@@ -99,7 +132,7 @@ subprocess.run(["kscreen-doctor", f'output.{output["name"]}.scale.{scale}'], che
 wait(lambda: json.loads(subprocess.check_output(["kscreen-doctor", "-j"]))["outputs"][0]["scale"] == float(scale))
 profile = Path.home() / "profile"
 profile.mkdir()
-# Skip onboarding. Do not force accessibility in Firefox or in GTK.
+# Skip Firefox onboarding. Do not force accessibility in Firefox or GTK.
 (profile / "user.js").write_text('''user_pref("browser.shell.checkDefaultBrowser", false);
 user_pref("browser.aboutwelcome.enabled", false);
 user_pref("browser.startup.homepage_override.mstone", "ignore");
@@ -129,15 +162,22 @@ env = dict(os.environ, MOZ_ENABLE_WAYLAND="1", MOZ_CRASHREPORTER_DISABLE="1")
 env.pop("GTK_A11Y", None)
 env.pop("QT_LINUX_ACCESSIBILITY_ALWAYS_ON", None)
 args = ["firefox", "--no-remote", "--new-instance", "--offline", "--profile", profile]
-with subprocess.Popen([*args, *sys.argv[2:], page.as_uri()], env=env, stderr=subprocess.DEVNULL) as browser:
+if "--kiosk" in sys.argv[2:]:
+    args.append("--kiosk")
+with subprocess.Popen([*args, page.as_uri()], env=env, stderr=subprocess.DEVNULL) as browser:
     try:
         time.sleep(3)
         assert browser.poll() is None and application(browser.pid) is None
-        enable()
+        if "--guide" in sys.argv[2:]:
+            enable_from_guide()
+            source = "Getting Started"
+        else:
+            enable_from_settings()
+            source = "Settings"
         check_status(True)
         assert screen_reader() == original_reader
         wait(lambda: application(browser.pid))
-        print("PASS   Settings enabled accessibility in the test account for an already-running Firefox", flush=True)
+        print(f"PASS   {source} enabled accessibility in the test account for an already-running Firefox", flush=True)
         subprocess.run([folder / "arpino-selftest", "--public-controls", "firefox"], timeout=12, check=True)
     finally:
         if browser.poll() is None:

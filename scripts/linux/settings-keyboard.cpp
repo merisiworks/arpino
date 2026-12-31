@@ -22,6 +22,7 @@
 #include <QMessageBox>
 #include <QPlainTextEdit>
 #include <QPushButton>
+#include <QProgressBar>
 #include <QProcess>
 #include <QRadioButton>
 #include <QScrollArea>
@@ -624,8 +625,32 @@ static void checkGuide(const QString &prefix) {
     auto status = QJsonObject{{"event", "status"}, {"status", "Arpino is ready."}, {"actions", false},
                               {"availability", "ready"},
                               {"display", "Tap Right Ctrl twice"}, {"quick", "Tap Right Alt"}, {"confirm", "Space"}};
+    auto discovery = guide.findChild<QPushButton *>("desktopAccessibility");
+    auto progress = guide.findChild<QProgressBar *>();
+    auto back = guide.findChild<QPushButton *>("guideBack");
+    auto skip = guide.findChild<QPushButton *>("guideSkip");
+    require(discovery && progress && back && skip, "missing guide navigation");
     guide.receive(status);
-    require(text->text().contains("Tap Right Ctrl twice"), "ignored custom opening");
+    guide.receive({{"event", "grid"}});
+    QApplication::processEvents();
+    require(title->text() == "Find buttons and links" && !button->isVisible() &&
+            !discovery->isEnabled() && discovery->accessibleDescription().contains("unavailable") &&
+            progress->value() == 1 && progress->maximum() == 6 && !back->isEnabled() &&
+            next->isEnabled() && !next->isDefault(), "guide requires desktop accessibility");
+    if (!prefix.isEmpty()) require(guide.grab().save(prefix + "-discovery.png"), "guide discovery image");
+    QTest::keyClick(skip, Qt::Key_Space);
+    require(progress->value() == 6 && skip->text() == "Start again", "cannot skip discovery with the guide");
+    QTest::keyClick(back, Qt::Key_Space);
+    require(progress->value() == 1 && skip->text() == "Skip guide", "lost discovery after skipping");
+    QTest::keyClick(skip, Qt::Key_Space);
+    QTest::keyClick(skip, Qt::Key_Space);
+    require(progress->value() == 1 && !button->isVisible(), "start again missed discovery");
+    QTest::keyClick(next, Qt::Key_Space);
+    require(progress->value() == 2 && button->isVisible() && back->isEnabled() &&
+            text->text().contains("Tap Right Ctrl twice"), "ignored custom opening");
+    QTest::keyClick(back, Qt::Key_Space);
+    require(progress->value() == 1 && !button->isVisible(), "cannot go back to discovery");
+    QTest::keyClick(next, Qt::Key_Space);
     auto save = [&](const char *phase) {
         QApplication::processEvents();
         require(guide.rect().contains(button->geometry()) && !button->geometry().intersects(hint->geometry()),
@@ -717,16 +742,16 @@ static void checkGuide(const QString &prefix) {
     QTest::mouseClick(button, Qt::LeftButton);
     require(title->text() == "You clicked the practice button", "paired click did not finish practice");
     save("done");
-    guide.findChild<QPushButton *>("guideBack")->click();
-    guide.findChild<QPushButton *>("guideBack")->click();
-    guide.findChild<QPushButton *>("guideBack")->click();
+    back->click();
+    back->click();
+    back->click();
     require(title->text() == "Open the grid", "cannot go back with pointer actions on");
     next->click();
     require(title->text() == "Click with the keyboard", "Next missed the live click step");
     next->click();
     QTest::keyClick(next, Qt::Key_Space);
     require(!guide.isVisible(), "guide did not close");
-    std::puts("PASS   Getting Started, aiming, enabling and verifying a click");
+    std::puts("PASS   Getting Started, discovery without a bus, aiming, enabling and verifying a click");
 }
 
 int main(int argc, char **argv) {

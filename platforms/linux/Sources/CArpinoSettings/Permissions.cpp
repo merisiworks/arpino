@@ -141,7 +141,7 @@ bool PermissionsDialog::present(const QByteArray &bytes, int code) {
     list->addWidget(label(!discovery.isBool()
         ? "Desktop accessibility is unavailable. Check that AT-SPI is running."
         : discovery.toBool() ? "Desktop accessibility is on. Apps choose which controls to expose."
-                             : "Desktop accessibility is off. For Firefox, enable it in Settings → General."));
+                             : "Desktop accessibility is off. For Firefox, enable it in Getting Started or Settings → General."));
     list->addStretch();
     results->setWidget(page);
     nextLaunch->setText(report["savedPointerActions"].toBool()

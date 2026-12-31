@@ -7,7 +7,7 @@ The Linux preview has its own version and tag. The [Mac release process](releasi
 Build in an up-to-date, unprivileged Arch x86_64 account. Start from a clean checkout of the exact public commit you intend to tag. Keep your signing home private and outside the checkout.
 
 1. Review the [build tools and test requirements](../platforms/linux/README.md#from-a-source-checkout). Install the tools for both package formats, Python 3.14+, GnuPG and Git. Only the build needs the Swift 6.4 toolchain.
-2. Check the version in `platforms/linux/Sources/ArpinoLinux/main.swift` and the package revision and minimum library versions in [PKGBUILD.in](../platforms/linux/arch/PKGBUILD.in). Update the [guide](../platforms/linux/README.md) and [release notes](../platforms/linux/release-notes.md). For the first preview the tag is `linux-v0.3.0`. Package revision 4 includes the lighter grid, the optional desktop accessibility switch and Firefox discovery fixes.
+2. Check the version in `platforms/linux/Sources/ArpinoLinux/main.swift` and the package revision and minimum library versions in [PKGBUILD.in](../platforms/linux/arch/PKGBUILD.in). Update the [guide](../platforms/linux/README.md) and [release notes](../platforms/linux/release-notes.md). For the first preview the tag is `linux-v0.3.0`. Package revision 5 includes the lighter grid, optional desktop accessibility in Getting Started and Settings, and Firefox discovery fixes.
 3. Review the diff and commit attribution for personal data. Only the public key and its fingerprint belong in the repository. Compare the fingerprint against the release key through a separate trusted channel.
 4. Run the following with Swift on `PATH`. The destination must be new.
 
@@ -20,7 +20,7 @@ The script exports the committed tree, runs the shared and Linux tests, builds t
 
 ## Test the candidate
 
-Run `scripts/linux/firefox-check.py "$out/test"` with and without `--kiosk` to test the switch and control discovery in an isolated Firefox. Run `scripts/linux/test.sh desktop "$out/test"` from this revision inside a disposable Plasma Wayland test system with no other Arpino process. This creates virtual devices, even for nested desktops. Check fresh launch with denied and allowed permissions, login, layout migration, tray visibility, pause and emergency release, a held drag during lock and device disconnect, and display sharing at integer and fractional scaling. Test an upgrade and rollback with the last trusted bundle. See [the Linux test inventory](../platforms/linux/PLAN.md#checks).
+Run `scripts/linux/firefox-check.py "$out/test"` and `scripts/linux/firefox-check.py "$out/test" --guide` with and without `--kiosk` to test Settings and Getting Started in an isolated Firefox. Run `scripts/linux/test.sh desktop "$out/test"` from this revision inside a disposable Plasma Wayland test system with no other Arpino process. This creates virtual devices, even for nested desktops. Check fresh launch with denied and allowed permissions, login, layout migration, tray visibility, pause and emergency release, a held drag during lock and device disconnect, and display sharing at integer and fractional scaling. Test an upgrade and rollback with the last trusted bundle. See [the Linux test inventory](../platforms/linux/PLAN.md#checks).
 
 Reproduce faults and fix them before signing. Repeat preparation with a new output directory after a change. Physical keyboards and multi-monitor arrangements need separate hands-on checks.
 

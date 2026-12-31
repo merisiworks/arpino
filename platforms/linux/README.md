@@ -17,7 +17,7 @@ The [Arch preview](https://github.com/merisiworks/arpino/releases/tag/linux-v0.3
   trap 'rm -rf -- "$work"' EXIT
   cd "$work"
   base=https://github.com/merisiworks/arpino/releases/download/linux-v0.3.0
-  pkg=arpino-0.3.0-4-x86_64.pkg.tar.zst
+  pkg=arpino-0.3.0-5-x86_64.pkg.tar.zst
   key=F3373F0E3464A86DA77B1010993E042FAB852A29
   curl -fLsS "$base/$pkg" -o "$pkg"
   curl -fLsS "$base/$pkg.sig" -o arpino.sig
@@ -69,9 +69,10 @@ Do not make devices world-writable. Keep device names, typed text, home paths an
 
 1. Run `arpino --check` as yourself. It checks desktop access and shows whether Pointer Actions are saved on. In an extracted bundle use `./build/arpino --check`. Quit an older listener before starting another copy.
 2. Open **Arpino** from the application menu. Look for the seven-dot hand in the tray. **Getting Started** opens on the first ordinary launch. Open it again from the tray, or launch the same copy again on an unlocked desktop while Arpino is idle.
-3. New profiles start in preview. **Existing users keep their saved Pointer Actions choice.** For practice without moving, clicking, dragging or scrolling, choose **Turn Off Pointer Actions** first.
-4. Tap and release **Right Ctrl**. Type the two letters over the practice button in order. The first chooses the row, the second the column. In preview, press **Escape** when the mark is on the button.
-5. To try a real click, use **Turn On Pointer Actions** in the tray. This also enables actions in other apps. Open the grid, aim again and press **Space** to click the marked target. With guidance off, releasing the third grid key can click immediately.
+3. On **Find buttons and links**, choose **Enable Desktop Accessibility…** and confirm to help Arpino find controls in Firefox and other supported apps. This applies to your account and lets other accessibility tools inspect controls too. Choose **Not now** to go straight to grid practice. If accessibility is already on, choose **Next**.
+4. New profiles start in preview. **Existing users keep their saved Pointer Actions choice.** For practice without moving, clicking, dragging or scrolling, choose **Turn Off Pointer Actions** first.
+5. Tap and release **Right Ctrl**. Type the two letters over the practice button in order. The first chooses the row, the second the column. In preview, press **Escape** when the mark is on the button.
+6. To try a real click, use **Turn On Pointer Actions** in the tray. This also enables actions in other apps. Open the grid, aim again and press **Space** to click the marked target. With guidance off, releasing the third grid key can click immediately.
 
 The hand is solid while the listener can act. It dims when paused or in preview. An orange dot indicates a problem. **Check Permissions…** in the tray or guide shows the same seven checks as `arpino --check --window`. It makes no changes. Use **Resume Arpino** after fixing access if the listener stays stopped.
 
@@ -104,7 +105,9 @@ E R T Y
 
 ### Find controls in Firefox and other apps
 
-In **Settings → General → Control discovery**, select **Enable desktop accessibility** and confirm. Close Settings, focus the app and tap **Right Alt** to show labels. You can also use **Guided** with the grid. If the app was already open, give it a moment to publish its controls and try again. Some apps need to be reopened.
+The first page of **Getting Started** offers desktop accessibility even if Arpino needs device permissions. Choose **Enable Desktop Accessibility…** and confirm, or choose **Not now** to leave it off. Upgrading keeps your choice and does not repeat the first-run guide.
+
+To change this later, open **Settings → General → Control discovery**, select **Enable desktop accessibility** and confirm. Close Settings, focus the app and tap **Right Alt** to show labels. You can also use **Guided** with the grid. If the app was already open, give it a moment to publish its controls and try again. Some apps need to be reopened.
 
 This optional switch changes the desktop accessibility setting for your Linux account. Other accessibility clients in your session can inspect controls across apps. The setting stays on when Arpino quits. Turning it off in the same pane can affect screen readers and other tools. Arpino does not edit browser profiles or start a screen reader. The switch is separate from Pointer Actions and from layout imports, resets and backups.
 
@@ -233,7 +236,9 @@ To test Firefox discovery at 145% and in fullscreen at 100%, install Firefox, Bu
 
 ```sh
 scripts/linux/firefox-check.py "$built"
+scripts/linux/firefox-check.py "$built" --guide
 scripts/linux/firefox-check.py "$built" --kiosk
+scripts/linux/firefox-check.py "$built" --guide --kiosk
 ```
 
 On Arch x86_64, the following optional steps create and test the native package from the same bundle. They use base-devel, pacman-contrib, desktop-file-utils and bubblewrap. The package test uses a disposable root with its own pacman database.

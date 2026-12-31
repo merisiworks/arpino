@@ -25,19 +25,37 @@ const auto explanation = "Find buttons and links in Firefox and other supported 
 const auto unavailable = "Desktop accessibility is unavailable. Check that AT-SPI is installed and running.";
 }
 
-DesktopAccessibility::DesktopAccessibility() : QGroupBox("Control discovery") {
+DesktopAccessibility::DesktopAccessibility(Mode mode) : mode(mode) {
     auto layout = new QVBoxLayout(this);
-    enabled = new QCheckBox("Enable desktop accessibility");
-    enabled->setObjectName("desktopAccessibility");
-    enabled->setEnabled(false);
     detail = new QLabel("Checking desktop accessibility…");
     detail->setWordWrap(true);
-    detail->setContentsMargins(24, 0, 8, 0);
     detail->setTextFormat(Qt::PlainText);
-    layout->addWidget(enabled);
-    layout->addWidget(detail);
-    layout->addStretch();
-    connect(enabled, &QCheckBox::toggled, this, &DesktopAccessibility::confirm);
+    if (mode == Mode::Guide) {
+        // The guide can offer access, but must never turn it off for an
+        // account that already relies on it, for example for a screen reader.
+        setTitle("Control discovery (optional)");
+        auto button = new QPushButton("Enable Desktop Accessibility…");
+        button->setAutoDefault(false);
+        button->hide();
+        button->setMinimumHeight(40);
+        control = button;
+        layout->setSpacing(10);
+        layout->addWidget(detail);
+        layout->addWidget(button, 0, Qt::AlignLeft);
+        connect(button, &QPushButton::clicked, this, [this] {
+            if (current == State::Off) confirm(true);
+        });
+    } else {
+        setTitle("Control discovery");
+        control = new QCheckBox("Enable desktop accessibility");
+        detail->setContentsMargins(24, 0, 8, 0);
+        layout->addWidget(control);
+        layout->addWidget(detail);
+        layout->addStretch();
+        connect(control, &QAbstractButton::toggled, this, &DesktopAccessibility::confirm);
+    }
+    control->setObjectName("desktopAccessibility");
+    control->setEnabled(false);
     connect(qApp, &QGuiApplication::applicationStateChanged, this, [this](Qt::ApplicationState state) {
         if (state == Qt::ApplicationActive && isVisible()) refresh();
     });
@@ -48,13 +66,11 @@ void DesktopAccessibility::showEvent(QShowEvent *event) {
     refresh();
 }
 
-void DesktopAccessibility::refresh(int requested) {
+void DesktopAccessibility::refresh(std::optional<bool> requested) {
     if (busy) return;
     const auto bus = QDBusConnection::sessionBus();
     if (!bus.isConnected()) {
-        enabled->setEnabled(false);
-        enabled->setAccessibleDescription(unavailable);
-        detail->setText(unavailable);
+        display(State::Unavailable);
         return;
     }
     busy = true;
@@ -64,25 +80,47 @@ void DesktopAccessibility::refresh(int requested) {
         QDBusPendingReply<QDBusVariant> reply = *call;
         call->deleteLater();
         const auto value = reply.isValid() ? reply.value().variant() : QVariant();
-        const bool known = value.typeId() == QMetaType::Bool;
-        const QSignalBlocker block(enabled);
-        enabled->setChecked(known && value.toBool());
-        enabled->setEnabled(known);
-        if (!known)
-            detail->setText(unavailable);
-        else if (requested >= 0 && value.toBool() != bool(requested))
-            detail->setText("The desktop did not apply the change. Check your account’s accessibility settings.");
-        else
-            detail->setText(explanation);
-        enabled->setAccessibleDescription(detail->text());
         busy = false;
+        display(value.typeId() != QMetaType::Bool ? State::Unavailable :
+                value.toBool() ? State::On : State::Off, requested);
     });
+}
+
+void DesktopAccessibility::display(State state, std::optional<bool> requested) {
+    const bool on = state == State::On;
+    const bool known = on || state == State::Off;
+    current = state;
+    if (mode == Mode::Guide) {
+        control->setVisible(state == State::Off);
+        control->setEnabled(state == State::Off);
+    } else {
+        const QSignalBlocker block(control);
+        control->setChecked(on);
+        control->setEnabled(known);
+    }
+    if (state == State::Enabling)
+        detail->setText("Enabling desktop accessibility…");
+    else if (!known)
+        detail->setText(unavailable);
+    else if (requested && on != *requested)
+        detail->setText("The desktop did not apply the change. Check your account’s accessibility settings.");
+    else if (mode == Mode::Settings)
+        detail->setText(explanation);
+    else if (on)
+        detail->setText("Desktop accessibility is on for your account.");
+    else
+        detail->setText("Desktop accessibility lets Arpino and other accessibility tools inspect controls "
+                        "across your account. It stays on after you quit Arpino.");
+    control->setAccessibleDescription(detail->text());
+    if (stateChanged) stateChanged();
 }
 
 void DesktopAccessibility::confirm(bool value) {
     // Show the actual state until the user confirms and the service reports the change.
-    const QSignalBlocker block(enabled);
-    enabled->setChecked(!value);
+    if (control->isCheckable()) {
+        const QSignalBlocker block(control);
+        control->setChecked(!value);
+    }
     if (busy) return;
     busy = true;
     auto question = new QMessageBox(QMessageBox::Question, "Desktop Accessibility",
@@ -106,7 +144,8 @@ void DesktopAccessibility::confirm(bool value) {
 
 void DesktopAccessibility::setEnabledOnDesktop(bool value) {
     busy = true;
-    enabled->setEnabled(false);
+    if (mode == Mode::Guide) display(State::Enabling);
+    else control->setEnabled(false);
     auto request = propertyRequest("Set");
     request << QVariant::fromValue(QDBusVariant(value));
     auto watcher = new QDBusPendingCallWatcher(QDBusConnection::sessionBus().asyncCall(request, 1500), this);
@@ -114,6 +153,6 @@ void DesktopAccessibility::setEnabledOnDesktop(bool value) {
         call->deleteLater();
         busy = false;
         // A timeout can mean that the change succeeded but its reply was lost.
-        refresh(value ? 1 : 0);
+        refresh(value);
     });
 }

@@ -1,4 +1,5 @@
 #include "Guide.hpp"
+#include "DesktopAccessibility.hpp"
 #include "Permissions.hpp"
 #include "arpino_settings.h"
 #include <QApplication>
@@ -104,7 +105,7 @@ GettingStarted::GettingStarted(const QString &checkProgram) {
     header->addWidget(mode);
     progress = new QProgressBar;
     progress->setAccessibleName("Guide progress");
-    progress->setRange(0, 5);
+    progress->setRange(0, int(Step::Done) + 1);
     progress->setTextVisible(false);
     progress->setFixedHeight(6);
     root->addWidget(progress);
@@ -116,6 +117,13 @@ GettingStarted::GettingStarted(const QString &checkProgram) {
     body->setMinimumHeight(3 * body->fontMetrics().lineSpacing() + 2);
     root->addWidget(body);
     root->addStretch();
+    discovery = new DesktopAccessibility(DesktopAccessibility::Mode::Guide);
+    discovery->stateChanged = [this] {
+        if (!discovery->isVisible()) return;
+        refreshDiscovery();
+        if (discovery->state() == DesktopAccessibility::State::Enabling) next->setFocus();
+    };
+    root->addWidget(discovery);
     target = new PracticeTarget;
     root->addWidget(target, 0, Qt::AlignCenter);
     hint = label("practiceHint", 1, QFont::Medium);
@@ -138,6 +146,7 @@ GettingStarted::GettingStarted(const QString &checkProgram) {
     permissions = new QPushButton("Check Permissions…");
     permissions->setObjectName("guidePermissions");
     auto skip = new QPushButton("Skip guide");
+    skip->setObjectName("guideSkip");
     next = new QPushButton("Next");
     next->setObjectName("guideNext");
     back->setObjectName("guideBack");
@@ -161,10 +170,11 @@ GettingStarted::GettingStarted(const QString &checkProgram) {
     });
     connect(skip, &QPushButton::clicked, this, [this] {
         if (step != Step::Done) { previous = step; go(Step::Done); }
-        else go(Step::Open);
+        else go(Step::Discovery);
     });
     connect(next, &QPushButton::clicked, this, [this] {
         switch (step) {
+        case Step::Discovery: go(Step::Open); break;
         case Step::Open: go(actions ? Step::Click : Step::Aim); break;
         case Step::Aim: go(actions ? Step::Click : Step::Enable); break;
         case Step::Enable: case Step::Click: previous = step; go(Step::Done); break;
@@ -173,6 +183,7 @@ GettingStarted::GettingStarted(const QString &checkProgram) {
     });
     connect(back, &QPushButton::clicked, this, [this] {
         if (step == Step::Done) go(previous == Step::Click && !actions ? Step::Enable : previous);
+        else if (step == Step::Open || availability == "access") go(Step::Discovery);
         else if (step == Step::Click && !actions) go(Step::Enable);
         else if (step == Step::Click || step == Step::Enable) go(Step::Aim);
         else go(Step::Open);
@@ -183,8 +194,8 @@ GettingStarted::GettingStarted(const QString &checkProgram) {
     target->releasedInside = [this] {
         if (step == Step::Click && actions && isActiveWindow()) { localRelease = milliseconds(); checkClick(); }
     };
-    connect(progress, &QProgressBar::valueChanged, this, [skip](int value) {
-        skip->setText(value == 5 ? "Start again" : "Skip guide");
+    connect(progress, &QProgressBar::valueChanged, this, [skip, this](int value) {
+        skip->setText(value == progress->maximum() ? "Start again" : "Skip guide");
     });
     refresh();
     (next->isEnabled() ? next : permissions)->setFocus();
@@ -196,6 +207,7 @@ void GettingStarted::go(Step destination) {
     localRelease = postedRelease = 0;
     if (step != Step::Done) finished = false;
     refresh();
+    if (step == Step::Discovery && next->isEnabled()) next->setFocus();
 }
 
 bool GettingStarted::event(QEvent *event) {
@@ -208,7 +220,9 @@ bool GettingStarted::event(QEvent *event) {
 }
 
 void GettingStarted::refresh() {
-    const bool blocked = availability != "ready" && step != Step::Done;
+    // Control discovery uses the session bus, even before input devices are available.
+    const bool offer = step == Step::Discovery && (availability == "ready" || availability == "access");
+    const bool blocked = !offer && availability != "ready" && step != Step::Done;
     const bool checkAccess = blocked && availability == "access";
     // Move the same button into the practice area so keyboard and screen
     // reader users have just one Check Permissions action on either page.
@@ -221,17 +235,19 @@ void GettingStarted::refresh() {
         permissions->setMinimumSize(0, 0);
         footer->insertWidget(1, permissions);
     }
-    if (blocked && (next->hasFocus() || target->hasFocus() || back->hasFocus())) permissions->setFocus();
+    if (blocked && (next->hasFocus() || target->hasFocus() || (back->hasFocus() && !checkAccess)))
+        permissions->setFocus();
     progress->setVisible(!blocked);
-    back->setVisible(!blocked);
+    back->setVisible(!blocked || checkAccess);
     next->setVisible(!blocked);
     next->setEnabled(!blocked);
-    target->setVisible(availability == "ready");
+    target->setVisible(!offer && availability == "ready");
+    discovery->setVisible(offer);
     mode->setText(actions ? "Pointer Actions on" : "Preview only");
     if (blocked) {
         counter->setText("Getting Started");
         progress->setValue(0);
-        back->setEnabled(false);
+        back->setEnabled(checkAccess);
         next->setText("Next");
         if (checkAccess) {
             title->setText("Check desktop access");
@@ -254,15 +270,21 @@ void GettingStarted::refresh() {
         return;
     }
     int number = int(step) + 1;
-    counter->setText(QString("Getting Started    %1 of 5").arg(number));
+    counter->setText(QString("Getting Started    %1 of %2").arg(number).arg(progress->maximum()));
     progress->setValue(number);
     target->aimed = aimed;
     target->update();
-    back->setEnabled(step != Step::Open);
-    next->setText(step == Step::Done ? "Close" : "Next");
+    back->setEnabled(step != Step::Discovery);
+    if (!offer) next->setText(step == Step::Done ? "Close" : "Next");
     const auto opening = display.isEmpty() ? QString("Check the tray for setup instructions") : display;
     const auto key = confirm.isEmpty() ? QString("the click key") : confirm;
     switch (step) {
+    case Step::Discovery:
+        title->setText("Find buttons and links");
+        body->setText("Arpino can show keyboard labels on controls in Firefox and other supported apps. "
+                      "The grid works even when control discovery is off.");
+        refreshDiscovery();
+        break;
     case Step::Open:
         title->setText("Open the grid");
         body->setText(QString("%1 to open the grid. Release the shortcut before typing the first letter. "
@@ -301,6 +323,15 @@ void GettingStarted::refresh() {
         hint->setText("For an emergency release and pause, press Left Ctrl + Right Ctrl + Escape.");
         break;
     }
+}
+
+void GettingStarted::refreshDiscovery() {
+    const auto state = discovery->state();
+    next->setText(state == DesktopAccessibility::State::Off ? "Not now" : "Next");
+    if (state == DesktopAccessibility::State::On && !quick.isEmpty() && quick != "No shortcut")
+        hint->setText(QString("%1 in a supported app to see labels in Quick Mode.").arg(quick));
+    else
+        hint->setText("You can change this later in Settings → General → Control discovery.");
 }
 
 void GettingStarted::checkClick() {

@@ -238,6 +238,10 @@ def item(owner, name):
     return ask(owner, "/StatusNotifierItem", "org.freedesktop.DBus.Properties", "Get",
                GLib.Variant("(ss)", ("org.kde.StatusNotifierItem", name)))[0]
 
+def desktop_accessibility():
+    return ask("org.a11y.Bus", "/org/a11y/bus", "org.freedesktop.DBus.Properties", "Get",
+               GLib.Variant("(ss)", ("org.a11y.Status", "IsEnabled")))[0]
+
 def check_mark(owner, description, *, solid=False, dark=False, warning=False):
     """Read the actual StatusNotifierItem, including its straight-alpha ARGB bytes."""
     images = item(owner, "IconPixmap")
@@ -340,6 +344,25 @@ def welcome_checks(command, access, desktop):
                     shown = wait(lambda: access["find"](desktop, "dialog", "Getting Started with Arpino"), 0.55)
                     report(f"No repeated welcome on restart ({scenario})", not shown, "Tray available")
                     choose_item("Getting Started…")
+                control("label", "Find buttons and links")
+                if scenario == "first":
+                    enable = "Enable Desktop Accessibility…"
+                    press(enable)
+                    control("button", "Enable Accessibility")
+                    press("Cancel")
+                    assert wait(lambda: not access["find"](desktop, "button", "Enable Accessibility"))
+                    press("Not now")
+                    control("label", "Check desktop access")
+                    report("Declining discovery still reaches device setup", desktop_accessibility() is False,
+                           "Cancel and Not now leave the desktop alone")
+                    press("Back")
+                    press(enable)
+                    press("Enable Accessibility")
+                control("label", "Desktop accessibility is on for your account.")
+                assert desktop_accessibility() is True
+                assert not access["find"](desktop, "button", "Enable Desktop Accessibility…")
+                assert not access["find"](desktop, "check box", "Enable desktop accessibility")
+                press("Next")
                 control("label", "Check desktop access")
                 lines = menu(owner)[1]
                 protected = not any(enabled and label == "Turn On Pointer Actions" for _, label, enabled in lines)
@@ -350,6 +373,7 @@ def welcome_checks(command, access, desktop):
                     assert json.loads(marker.read_bytes()) == {"version": 1, "automaticOffersSuppressed": True}
                     press("Check Permissions…")
                     control("label", "Virtual input")
+                    control("label", "Desktop accessibility is on. Apps choose which controls to expose.")
                     press("Close")
                     assert wait(lambda: not access["find"](desktop, "dialog", "Check Permissions"))
                     control("label", "Check desktop access")
@@ -388,6 +412,11 @@ try:
     if seen.returncode or seen.stdout.strip():
         sys.exit("the keyboards could not be hidden; nothing was started")
     if welcome_only:
+        # This bus has no automatic service activation. Use the private
+        # account's preferences for the confirmed change in Getting Started.
+        if Path("/usr/lib/dconf-service").exists():
+            access["launch"]("/usr/lib/dconf-service")
+            access["wait_for"]("--user", "ca.desrt.dconf")
         welcome_checks(command, access, desktop)
         sys.exit(1 if failures else 0)
     # Which login? A wrong answer would follow the wrong lock screen.
@@ -416,14 +445,20 @@ try:
     if found:
         def guide_ui(role, name):
             return wait(lambda: access["find"](desktop, role, name), 3)
-        practice = guide_ui("button", "Practice button")
+        def open_practice():
+            assert guide_ui("label", "Find buttons and links")
+            assert not access["find"](desktop, "button", "Practice button")
+            access["activate"](guide_ui("button", "Not now"))
+            return guide_ui("button", "Practice button")
+        practice = open_practice()
         marker = Path(work) / "config/arpino/getting-started.json"
         first = practice and guide_ui("label", "Preview only") and guide_ui("label", "Open the grid")
         if first:
             access["activate"](guide_ui("button", "Skip guide"))
             access["activate"](guide_ui("button", "Close"))
         report("First launch offers Getting Started once in preview",
-               bool(first and marker.exists() and not (marker.parent / "pointer-actions.json").exists()
+               bool(first and marker.exists() and desktop_accessibility() is False
+                    and not (marker.parent / "pointer-actions.json").exists()
                     and wait(lambda: any(label == "Getting Started…" and enabled
                                          for _, label, enabled in menu(found)[1]))),
                "Offer saved before practice, no change to Pointer Actions")
@@ -658,7 +693,7 @@ try:
                bool(mismatch and wait(lambda: notes, 2) and menu(found)[1] == lines), str(notes))
         notes.clear()
         delivered = launch_again()
-        practice = guide_ui("button", "Practice button") if delivered else None
+        practice = open_practice() if delivered else None
         if practice:
             access["activate"](guide_ui("button", "Skip guide"))
             done = guide_ui("label", "Keep the shortcuts handy")
@@ -940,7 +975,7 @@ try:
         choose("Getting Started…")
         def guide_control(role, name):
             return wait(lambda: access["find"](desktop, role, name), 3)
-        target = guide_control("button", "Practice button")
+        target = open_practice()
         preview = guide_control("label", "Preview only")
         report("Getting Started opens in preview and keeps listening", bool(target and preview and
                action(turn_on) and tip() == usual and not os.path.exists(choice)), tip())
@@ -1122,7 +1157,7 @@ try:
         report("Unlock starts listening without an unsolicited window",
                bool(resumed and not marker.exists() and action("Getting Started…")), tip())
         delivered = launch_again()
-        opened = delivered and guide_ui("label", "Open the grid")
+        opened = delivered and open_practice() and guide_ui("label", "Open the grid")
         report("A manual first visit after unlock suppresses the automatic offer",
                bool(opened and wait(marker.exists) and action(turn_on)), tip())
         choose("Pause Arpino")

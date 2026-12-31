@@ -171,6 +171,8 @@ def check_guide():
                           stdout=subprocess.PIPE, bufsize=0) as process:
         try:
             read_status(process, "shown")
+            control("label", "Find buttons and links")
+            access["activate"](control("button", "Not now"))
             target = control("button", "Practice button")
             control("label", "Preview only")
             spin(0.2)
