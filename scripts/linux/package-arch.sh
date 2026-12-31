@@ -28,9 +28,8 @@ if [[ $pkg == arpino-bin ]]; then
     key=$recipe/arpino-linux-release.asc
     fingerprint=$(<"$recipe/fingerprint")
     [[ $fingerprint =~ ^[A-F0-9]{40}$ ]] || fail 'Invalid signing fingerprint.'
-    gpg --homedir "$work/keys" --batch --no-options --no-autostart --quiet --import "$key"
-    gpg --homedir "$work/keys" --batch --no-options --no-autostart --assert-signer "$fingerprint" \
-        --verify "$archive.sig" "$archive" >&2
+    "$here/verify-arch.sh" "$archive" >&2
+    gpg --no-options --batch --homedir "$work/keys" --dearmor < "$key" > "$work/keys/pubring.gpg"
     extra=(--ro-bind "$archive.sig" "/build/$name.sig" --bind "$work/keys" /home/build/.gnupg)
     cat > "$work/sources" <<'RECIPE'
 provides=("arpino=$pkgver")

@@ -4,7 +4,7 @@
 
 The Arch Linux preview runs on x86_64 with KDE Plasma on Wayland. See the [Linux guide](README.md) for installation, permissions, controls and known limits.
 
-Linux and macOS build the same [ArpinoCore](../../Sources/ArpinoCore). LinuxAppAssembly connects the active engine to native Linux services. Two Foundation-only modules in `Compatibility» provide the configuration importer for older layouts and the host interfaces shared by the input, display and rendering code. Regression fixtures also exercise the earlier assembly. Neither module calls macOS or Windows APIs.
+Linux and macOS build the same [ArpinoCore](../../Sources/ArpinoCore). LinuxAppAssembly connects the active engine to native Linux services. Two Foundation-only modules in `Compatibility` provide the configuration importer for older layouts and the host interfaces shared by the input, display and rendering code. Regression fixtures also exercise the earlier assembly. Neither module calls macOS or Windows APIs.
 
 Right Ctrl opens Display Grid, then switches between it and Window Grid. Right Alt opens Quick Mode. Direct Free Mode starts unassigned. An explicit assignment takes precedence over the compatibility switch for Ctrl+Shift+M in the tray. New profiles start with Pointer Actions off. A saved choice stays separate from the layout across upgrades and imports.
 

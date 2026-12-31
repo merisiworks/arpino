@@ -2,6 +2,7 @@
 # package.sh [release-folder [output-directory]]
 # Produces a self-contained per-user installer for the current architecture.
 set -euo pipefail
+umask 022
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 root=$(cd "$here/../.." && pwd)
 built=${1:-}

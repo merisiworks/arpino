@@ -98,6 +98,11 @@ def inspect(path, expected, prefix=""):
             if name.endswith("/" + PROFILE):
                 require(data == (ROOT / "platforms/linux/Sources/ArpinoLinux/Resources" / PROFILE).read_bytes(),
                         "The package must contain the unmodified default profile")
+            if name in {"README.md", "usr/share/doc/arpino/README.md"}:
+                require(data == (ROOT / "platforms/linux/README.md").read_bytes(),
+                        "Installer guide does not match this checkout")
+            if name.startswith("scripts/linux/"):
+                require(data == (ROOT / name).read_bytes(), f"Installer source mismatch in {name}")
             if name == ".BUILDINFO":
                 require(all(line in data.splitlines() for line in (
                     b"packager = Merisi Works", b"builddir = /build", b"startdir = /build")),

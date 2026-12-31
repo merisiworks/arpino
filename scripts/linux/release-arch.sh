@@ -4,18 +4,19 @@
 #   scripts/linux/release-arch.sh sign DESTINATION
 # Desktop and device tests belong in a disposable KDE session between the steps.
 set -euo pipefail
+umask 022
 unset CDPATH
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
-cd "$here/../.."
 fail() { echo "Arpino release: $*" >&2; exit 1; }
 [[ $# == 2 && ( $1 == prepare || $1 == sign ) ]] || fail 'Use prepare or sign and an output directory.'
+dest=$(realpath -m -- "$2")
+cd "$here/../.."
 [[ $(uname -sm) == 'Linux x86_64' && $EUID != 0 ]] || fail 'Use an unprivileged Arch x86_64 build account.'
 [[ -d Sources/ArpinoCore && ! -d platforms/macos/Merisi ]] || fail 'Use the public Arpino checkout.'
 [[ -z $(git status --porcelain) ]] || fail 'Start with a clean, committed source tree.'
 revision=$(git rev-parse HEAD)
 SOURCE_DATE_EPOCH=$(git log -1 --format=%ct)
 export SOURCE_DATE_EPOCH
-dest=$(realpath -m -- "$2")
 temp=$(mktemp -d)
 trap 'rm -rf -- "${temp:?}"' EXIT
 keydir=$PWD/platforms/linux/arch
@@ -44,10 +45,13 @@ if [[ $1 == prepare ]]; then
     mkdir -m700 "$dest"
     mkdir "$dest/candidate" "$dest/test"
     cd "$temp/files"
-    # Only these three files and their signatures belong in the public release.
+    # Publish the two packages, public key and checksum list, plus three signatures.
     sha256sum "$(basename "$package")" "$(basename "$archive")" arpino-linux-release.asc > SHA256SUMS
     cp -- ./*.zst ./*.zst.sha256 SHA256SUMS arpino-linux-release.asc "$dest/candidate/"
     tar --zstd -xf "$archive" --strip-components=2 -C "$dest/test" "$(basename "$archive" .tar.zst)/build"
+    for file in arpino arpino-settings config-v1.linux.default.json; do
+        test -s "$dest/test/$file" || fail 'Incomplete release test directory.'
+    done
     strip -o "$dest/test/arpino-selftest" "$built/arpino-selftest"
     chmod 755 "$dest/test/arpino-selftest"
     cp "$temp/tests.log" "$dest/test/"
@@ -78,6 +82,8 @@ trap 'rm -rf -- "${temp:?}" "${stage:?}"' EXIT
 mkdir "$stage/downloads"
 cp -- "$package" "$archive" SHA256SUMS arpino-linux-release.asc "$stage/downloads/"
 cd "$stage/downloads"
+sha256sum --check --strict "$dest/manifest.sha256"
+sha256sum "$package" "$archive" arpino-linux-release.asc | cmp - SHA256SUMS
 for file in "$archive" "$package" SHA256SUMS; do
     # Normal interactive use is via pinentry. A protected file descriptor can
     # instead be provided by a secret manager on an unattended signing host.

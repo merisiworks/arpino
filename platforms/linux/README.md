@@ -6,9 +6,9 @@ Use your keyboard to point, click, drag and scroll on **KDE Plasma with Wayland*
 
 ## Install with pacman
 
-Quit any running copy from the tray. If you previously used the per-user installer, first turn off **Open Arpino at login** and use that bundle’s `./uninstall.sh». Your preferences stay in place. Choose one installation method.
+Quit any running copy from the tray. If you previously used the per-user installer, first turn off **Open Arpino at login** and use that bundle’s `./uninstall.sh`. Your preferences stay in place. Choose one installation method.
 
-The [Arch preview](https://github.com/merisiworks/arpino/releases/tag/linux-v0.3.0) is a separate release from the Mac download. Check that the Linux signing fingerprint below matches the one published by Merisi Works. The commands use a temporary keyring and verify the package before asking for administrator rights.
+The [Arch preview](https://github.com/merisiworks/arpino/releases/tag/linux-v0.3.0) is a separate release from the Mac download. Check that the Linux signing fingerprint below matches the one published by Merisi Works. The commands need curl and a current version of GnuPG. They use a temporary keyring and verify the package before asking for administrator rights.
 
 ```bash
 (
@@ -22,25 +22,26 @@ The [Arch preview](https://github.com/merisiworks/arpino/releases/tag/linux-v0.3
   curl -fLsS "$base/$pkg" -o "$pkg"
   curl -fLsS "$base/$pkg.sig" -o arpino.sig
   curl -fLsS "$base/arpino-linux-release.asc" -o release.asc
-  gpg --no-options --batch --homedir "$work" --no-autostart --import release.asc
-  gpg --no-options --batch --homedir "$work" --no-autostart --assert-signer "$key" --verify arpino.sig "$pkg"
+  gpg --no-options --batch --homedir "$work" --dearmor < release.asc > release.gpg
+  gpg --no-options --batch --homedir "$work" --no-autostart --no-auto-key-retrieve \
+    --no-default-keyring --keyring "$work/release.gpg" --assert-signer "$key" --verify arpino.sig "$pkg"
   sudo pacman -U "./$pkg"
 )
 ```
 
-An empty keyring can report unknown owner trust. The command checks the signing fingerprint explicitly. Stop on an error, an unexpected fingerprint or a failed signature. If your administrator requires a package signature in pacman’s own keyring, ask them to verify the release key and install the package under their policy.
+GnuPG can report unknown owner trust in this temporary keyring. The command checks the signing fingerprint explicitly. Stop on an error, an unexpected fingerprint or a failed signature. If your administrator requires a package signature in pacman’s own keyring, ask them to verify the release key and install the package under their policy.
 
 ## Device access
 
-As your **ordinary desktop user**, run `arpino --check». It tests access without taking over a keyboard, moving the pointer or changing any settings. If all checks pass, go to [Start here](#start-here). The tray also has **Check Permissions…**. Run the app without `sudo».
+As your **ordinary desktop user**, run `arpino --check`. It tests access without taking over a keyboard, moving the pointer or changing any settings. If all checks pass, go to [Start here](#start-here). The tray also has **Check Permissions…**. Run the app without `sudo`.
 
-Arpino needs to read the keyboards and pointing devices it monitors and use `/dev/uinput» to create virtual devices. Neither installer grants these rights. **Granting them to your account also lets other processes running as you read those devices or send input.** This includes activity outside Arpino, even while Pointer Actions are off. Avoid granting these rights on shared or untrusted machines. Ask your administrator if unsure.
+Arpino needs to read the keyboards and pointing devices it monitors and use `/dev/uinput` to create virtual devices. Neither installer grants these rights. **Granting them to your account also lets other processes running as you read those devices or send input.** This includes activity outside Arpino, even while Pointer Actions are off. Avoid granting these rights on shared or untrusted machines. Ask your administrator if unsure.
 
-- **Keyboard and pointer access**. The terminal check lists the numbered `/dev/input/eventN» nodes it could identify but could not read. Check which device each number currently represents in `/sys/class/input/eventN/device/name». Device numbers can change on reconnection.
-- **Virtual input**. If `/dev/uinput» is absent, an administrator can load the kernel module with `sudo modprobe uinput». Run the check again.
+- **Keyboard and pointer access**. The terminal check lists the numbered `/dev/input/eventN` nodes it could identify but could not read. Check which device each number currently represents in `/sys/class/input/eventN/device/name`. Device numbers can change on reconnection.
+- **Virtual input**. If `/dev/uinput` is absent, an administrator can load the kernel module with `sudo modprobe uinput`. Run the check again.
 - **Wayland or KWin**. Sign in locally to **Plasma (Wayland)**. Device permissions cannot fix a different desktop or a remote session.
 
-For a temporary trial on your own computer, an administrator can use the `acl» tools on **only the devices that failed**. Here `event7» is an example. Replace it with a device you identified, check its current ACL with `getfacl», and skip any command for access you already have. Keep existing access rules intact. If the device already has special ACLs, ask your administrator to adjust them.
+For a temporary trial on your own computer, an administrator can use the `acl` tools on **only the devices that failed**. Here `event7` is an example. Replace it with a device you identified, check its current ACL with `getfacl`, and skip any command for access you already have. Keep existing access rules intact. If the device already has special ACLs, ask your administrator to adjust them.
 
 ```bash
 cat /sys/class/input/event7/device/name
@@ -180,9 +181,9 @@ Use separate, non-overlapping displays. Keep the front window on one display for
 
 ## Update or remove
 
-Quit Arpino before changing versions. To update a pacman installation, verify and install the newer package using its release instructions. Arpino never updates itself. For removal, turn off **Open Arpino at login**, quit from the tray and run `sudo pacman -R arpino». Remove any temporary device permissions separately.
+Quit Arpino before changing versions. To update a pacman installation, verify and install the newer package using its release instructions. Arpino never updates itself. For removal, turn off **Open Arpino at login**, quit from the tray and run `sudo pacman -R arpino`. Remove any temporary device permissions separately.
 
-**Per-user alternative**. This archive needs the same libraries and device permissions. Download `arpino-0.3.0-linux-x86_64.tar.zst», its `.sig» and `arpino-linux-release.asc» from the [same release](https://github.com/merisiworks/arpino/releases/tag/linux-v0.3.0). From the folder with those three files, run the following as yourself.
+**Per-user alternative**. This archive needs the same libraries and device permissions. Download `arpino-0.3.0-linux-x86_64.tar.zst`, its `.sig` and `arpino-linux-release.asc` from the [same release](https://github.com/merisiworks/arpino/releases/tag/linux-v0.3.0). From the folder with those three files, run the following as yourself.
 
 ```bash
 (
@@ -191,14 +192,16 @@ Quit Arpino before changing versions. To update a pacman installation, verify an
   trap 'rm -rf -- "$keys"' EXIT
   dir=arpino-0.3.0-linux-x86_64
   test ! -e "$dir" && test ! -L "$dir" || { echo "Use a fresh download folder."; exit 1; }
-  gpg --no-options --batch --homedir "$keys" --no-autostart --import arpino-linux-release.asc
-  gpg --no-options --batch --homedir "$keys" --no-autostart --assert-signer F3373F0E3464A86DA77B1010993E042FAB852A29 --verify "$dir.tar.zst.sig" "$dir.tar.zst"
+  gpg --no-options --batch --homedir "$keys" --dearmor < arpino-linux-release.asc > "$keys/release.gpg"
+  key=F3373F0E3464A86DA77B1010993E042FAB852A29
+  gpg --no-options --batch --homedir "$keys" --no-autostart --no-auto-key-retrieve \
+    --no-default-keyring --keyring "$keys/release.gpg" --assert-signer "$key" --verify "$dir.tar.zst.sig" "$dir.tar.zst"
   tar --zstd -xf "$dir.tar.zst"
   "$dir/install.sh"
 )
 ```
 
-Run `~/.local/bin/arpino --check», then open Arpino from the application menu. Keep the extracted folder and run `./uninstall.sh» from inside it to remove unchanged files. The program lives in `$XDG_DATA_HOME/arpino», normally `~/.local/share/arpino».
+Run `~/.local/bin/arpino --check`, then open Arpino from the application menu. Keep the extracted folder and run `./uninstall.sh` from inside it to remove unchanged files. The program lives in `$XDG_DATA_HOME/arpino`, normally `~/.local/share/arpino`.
 
 Both methods preserve your settings. A previously saved Pointer Actions choice can enable real clicks at the next launch. For a rollback after editing an older layout, quit Arpino, keep the current file and restore your original backup before opening the older version.
 
