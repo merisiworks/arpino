@@ -238,6 +238,8 @@ def legacy_actions():
     with subprocess.Popen([program]) as window:
         try:
             wait(lambda: control("dialog", "Arpino Settings").get_process_id() == window.pid)
+            activate(control("list item", "Appearance"))
+            assert checked(control("check box", "Blur behind grid"))
             activate(control("list item", "Actions"))
             assert enabled(button("Use Recommended Layout")) and not enabled(button("Undo"))
             capture("legacy")
@@ -267,7 +269,9 @@ def test(window):
     before = Path.home() / "Default settings.json"
     choose("Export Configuration", before, True)
     wait(before.exists)
-    assert json.loads(before.read_bytes())["shortcuts"]["grid"] == "tap rightControl"
+    defaults = json.loads(before.read_bytes())
+    assert defaults["shortcuts"]["grid"] == "tap rightControl"
+    assert defaults["appearance"] == {"translucent": False}
     assert not settings.exists() and not enabled(button("Undo"))
     print("PASS   Export defaults without writing the active settings file", flush=True)
     guidance = directory / "guidance.json"
@@ -314,6 +318,13 @@ def test(window):
     activate(button("Undo"))
     wait(lambda: checked(hints) and settings.read_bytes() == before)
     print("PASS   Pane navigation, inactive controls, save and exact undo", flush=True)
+    blur = control("check box", "Blur behind grid")
+    assert not checked(blur)
+    activate(blur)
+    wait(lambda: checked(blur) and json.loads(settings.read_bytes())["appearance"]["translucent"] is True)
+    activate(button("Undo"))
+    wait(lambda: not checked(blur) and settings.read_bytes() == before)
+    print("PASS   Grid blur starts off, can be enabled and returns to the original file on undo", flush=True)
     animation = control("check box", "UI animations")
     replay = button("Replay opening")
     assert checked(animation) and enabled(replay)
@@ -356,7 +367,9 @@ def test(window):
     activate(hints)
     wait(lambda: not checked(hints))
     data = json.loads(settings.read_bytes())
-    assert data["appearance"] == {"hints": False, "colorway": "terminal", "edgeGlow": False, "animations": False}
+    assert data["appearance"] == {
+        **defaults["appearance"], "hints": False, "colorway": "terminal", "edgeGlow": False, "animations": False
+    }
     assert not (directory / "pointer-actions.json").exists()
     print("PASS   Changes save only affected fields and leave Pointer Actions alone", flush=True)
     transfer(window)
