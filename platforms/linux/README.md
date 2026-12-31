@@ -17,7 +17,7 @@ The [Arch preview](https://github.com/merisiworks/arpino/releases/tag/linux-v0.3
   trap 'rm -rf -- "$work"' EXIT
   cd "$work"
   base=https://github.com/merisiworks/arpino/releases/download/linux-v0.3.0
-  pkg=arpino-0.3.0-2-x86_64.pkg.tar.zst
+  pkg=arpino-0.3.0-3-x86_64.pkg.tar.zst
   key=F3373F0E3464A86DA77B1010993E042FAB852A29
   curl -fLsS "$base/$pkg" -o "$pkg"
   curl -fLsS "$base/$pkg.sig" -o arpino.sig
@@ -145,7 +145,9 @@ Arpino pauses keyboard listening while **Settings…** is open. Valid edits save
 - **General** controls guidance, the loupe, Open Arpino at login and file transfers. Launch at login is off by default and needs an installed copy. It uses the same saved Pointer Actions choice.
 - **Shortcuts** sets a tap or double tap of a right modifier, a chord, or F13 through F20 for opening modes. Direct Free Mode starts unassigned. The earlier tray shortcut Ctrl+Shift+M is still available when it does not conflict. Choose a shortcut unused by the app in front. While idle, opening keys reach that app too. AltGr used for typing does not count as a tap.
 - **Actions**, **Grid keys**, **Movement** and **Free Mode keys** let you remap keys, change the drag gesture and adjust movement or scrolling. Use **Record** to select a physical key.
-- **Appearance** offers seven colorways, individual colors, high contrast preview, translucency, edge glow and opening animation. Plasma’s Instant animation speed disables motion. Blur depends on the compositor.
+- **Appearance** offers seven colorways, individual colors, a high contrast preview, edge glow and opening animation. Plasma’s Instant animation speed disables motion.
+
+The default Arpino grid uses a light tint and keeps the screen behind it sharp. In **Settings → Appearance**, change **Background** or **Selection** to adjust just those fills. **Opacity** also affects labels and lines. Turn on **Blur behind grid** to request desktop blur on supported compositors.
 
 ### Pause from the keyboard
 

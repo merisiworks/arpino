@@ -7,7 +7,7 @@ The Linux preview has its own version and tag. The [Mac release process](releasi
 Build in an up-to-date, unprivileged Arch x86_64 account. Start from a clean checkout of the exact public commit you intend to tag. Keep your signing home private and outside the checkout.
 
 1. Review the [build tools and test requirements](../platforms/linux/README.md#from-a-source-checkout). Install the tools for both package formats, Python 3.14+, GnuPG and Git. Only the build needs the Swift 6.4 toolchain.
-2. Check the version in `platforms/linux/Sources/ArpinoLinux/main.swift` and the package revision and minimum library versions in [PKGBUILD.in](../platforms/linux/arch/PKGBUILD.in). Update the [guide](../platforms/linux/README.md) and [release notes](../platforms/linux/release-notes.md). For the first preview the tag is `linux-v0.3.0`. Package revision 2 distinguishes the public candidate from the local development package.
+2. Check the version in `platforms/linux/Sources/ArpinoLinux/main.swift` and the package revision and minimum library versions in [PKGBUILD.in](../platforms/linux/arch/PKGBUILD.in). Update the [guide](../platforms/linux/README.md) and [release notes](../platforms/linux/release-notes.md). For the first preview the tag is `linux-v0.3.0`. Package revision 3 contains the lighter grid and replaces the two local test packages.
 3. Review the diff and commit attribution for personal data. Only the public key and its fingerprint belong in the repository. Compare the fingerprint against the release key through a separate trusted channel.
 4. Run the following with Swift on `PATH`. The destination must be new.
 

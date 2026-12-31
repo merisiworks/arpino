@@ -30,6 +30,9 @@ def main(app):
         shortcuts = schema["properties"]["shortcuts"]["properties"]
         assert shortcuts["grid"]["default"] == "tap rightControl"
         assert shortcuts["pause"]["default"] == "control+option+shift+P"
+        appearance = schema["properties"]["appearance"]["properties"]
+        assert appearance["translucent"]["default"] is False and b'"translucent": false' in example
+        assert appearance["opacity"]["default"] == 0.5
         assert b"//" in example and b"Screen Recording" not in example
         assert not config.parent.exists()
         print("PASS   Read-only defaults, Linux schema and missing profile")

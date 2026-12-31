@@ -374,7 +374,8 @@ void SettingsDialog::appearancePane(const QJsonArray &palettes) {
     toggle("Rainbow edge glow", "edgeGlow", "appearance.edgeGlow");
     toggle("Show on-screen hints", "hints", "appearance.hints");
     toggle("UI animations", "uiAnimations", "appearance.animations");
-    toggle("Translucent backdrop", "translucent", "appearance.translucent");
+    toggle("Blur behind grid", "translucent", "appearance.translucent")
+        ->setToolTip("Keep this off to see sharp text and controls through the grid. Opacity still applies.");
 
     preview = new GridPreview;
     sample->addWidget(preview, 1);

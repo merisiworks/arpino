@@ -88,10 +88,10 @@ func checkPublicSurfaces() -> Int32 {
         let geometry = OverlayGeometry(display: display)
         var grid = GridEngine(keyMatrix: settings.runtime.gridKeys)
         var counter: UInt64 = 0
-        func check(_ name: String, contrast: Bool = false, translucent: Bool = true, free: Bool = false) throws {
+        func check(_ name: String, contrast: Bool = false, translucent: Bool? = nil, free: Bool = false) throws {
             counter += 1
             var look = settings.appearance
-            look.isTranslucent = translucent
+            if let translucent { look.isTranslucent = translucent }
             let theme = VisualTheme(look, macOS: .init(highContrast: contrast))
             var frame = OverlayFrame(presentationGeneration: counter, theme: theme, geometry: geometry,
                                      grid: grid.snapshot)
@@ -99,7 +99,7 @@ func checkPublicSurfaces() -> Int32 {
             let list = LinuxCoreDrawList.commands(for: frame, opening: counter == 1)
             try require(compositor.show(frame, on: entry.monitor, commands: list), "commit \(name)")
             let facts = compositor.facts
-            let wantsBlur = translucent && !contrast && !free && frame.visiblePart != nil
+            let wantsBlur = translucent == true && !contrast && !free && frame.visiblePart != nil
             try require(facts.requestedBlur == (wantsBlur && facts.canBlur), "wrong effect for \(name)")
             try require(facts.surfaceWidth == Int(output.logicalWidth) && facts.surfaceHeight == Int(output.logicalHeight)
                         && compositor.overlayCount == 1, "incorrect surface geometry")
@@ -137,8 +137,9 @@ func checkPublicSurfaces() -> Int32 {
         _ = grid.handle(.selectionKey("J"))
         try check("target")
         grid = GridEngine(keyMatrix: settings.runtime.gridKeys)
-        try check("opaque", translucent: false)
-        try check("high contrast", contrast: true)
+        try check("blur enabled", translucent: true)
+        try check("blur disabled", translucent: false)
+        try check("high contrast", contrast: true, translucent: true)
         try require(compositor.hide() && compositor.overlayCount == 0, "stale public overlay")
         return 0
     } catch {

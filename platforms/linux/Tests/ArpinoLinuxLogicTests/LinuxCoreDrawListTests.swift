@@ -31,6 +31,23 @@ struct LinuxCoreDrawListTests {
         }
     }
 
+    @Test func lightTintDoesNotReduceLabelOrLineStrength() throws {
+        let frame = initial(width: 1280, height: 800)
+        #expect(!frame.theme.isTranslucent)
+        let commands = LinuxCoreDrawList.commands(for: frame)
+        guard case .fillRoundedRect(_, _, let background) = commands.first else {
+            Issue.record("Missing grid background")
+            return
+        }
+        #expect(background.alpha == frame.theme.color(.backdrop).alpha * 0.5)
+        let label = try #require(labels(frame).first)
+        #expect(label.color.alpha == 0.5)
+        #expect(commands.contains { command in
+            if case .strokeLine(_, _, _, let color, _) = command { return abs(color.alpha - 0.3) < 0.000001 }
+            return false
+        })
+    }
+
     @Test func openingUsesTheSamePathsLabelsAndStatusAsTheSettledFrame() throws {
         for scale in [1.0, 1.45, 2] {
             let frame = initial(width: 1920, height: 1080, scale: scale)

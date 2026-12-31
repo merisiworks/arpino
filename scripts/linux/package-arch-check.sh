@@ -27,8 +27,11 @@ echo 'PASS   Package metadata, checksums and host dependencies'
 bundle=$(basename "$archive" .tar.zst)
 [[ $bundle =~ ^arpino-([0-9]+\.[0-9]+\.[0-9]+-linux)-x86_64$ ]]
 version=${BASH_REMATCH[1]}
-grep -Fqx "pkgver = ${version%-linux}-2" <<< "$metadata"
-[[ $(basename "$package") == "$pkg-${version%-linux}-2-x86_64.pkg.tar.zst" ]]
+recipe=$(dirname "${BASH_SOURCE[0]}")/../../platforms/linux/arch/PKGBUILD.in
+revision=$(sed -n 's/^pkgrel=//p' "$recipe")
+[[ $revision =~ ^[1-9][0-9]*$ ]]
+grep -Fqx "pkgver = ${version%-linux}-$revision" <<< "$metadata"
+[[ $(basename "$package") == "$pkg-${version%-linux}-$revision-x86_64.pkg.tar.zst" ]]
 env -i PATH=/usr/bin:/bin LC_ALL=C bwrap --unshare-all --die-with-parent --new-session \
     --uid 0 --gid 0 --ro-bind /usr /usr --symlink usr/bin /bin --symlink usr/lib /lib --symlink usr/lib /lib64 \
     --dev /dev --proc /proc --tmpfs /tmp --tmpfs /target --dir /etc --dir /root --setenv HOME /root \

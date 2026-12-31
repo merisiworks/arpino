@@ -4,7 +4,7 @@ This first public preview is for **Arch Linux x86_64 with KDE Plasma on Wayland*
 
 ## Install
 
-Follow the [Arch installation guide](https://github.com/merisiworks/arpino/blob/linux-v0.3.0/platforms/linux/README.md#install-with-pacman) to verify and install **arpino-0.3.0-2-x86_64.pkg.tar.zst**. The other archive is for users who prefer a per-user installation. Use one method only. This release requires KWin 6.8+, Qt 6.12+ and glibc 2.44+.
+Follow the [Arch installation guide](https://github.com/merisiworks/arpino/blob/linux-v0.3.0/platforms/linux/README.md#install-with-pacman) to verify and install **arpino-0.3.0-3-x86_64.pkg.tar.zst**. The other archive is for users who prefer a per-user installation. Use one method only. This release requires KWin 6.8+, Qt 6.12+ and glibc 2.44+.
 
 The public signing key is `arpino-linux-release.asc`. Its primary fingerprint is `F337 3F0E 3464 A86D A77B  1010 993E 042F AB85 2A29`. The package, per-user archive and `SHA256SUMS` each have a detached `.sig` file. Verify the fingerprint against the [key in the repository](https://github.com/merisiworks/arpino/blob/linux-v0.3.0/platforms/linux/arch/fingerprint).
 
@@ -18,6 +18,7 @@ The public signing key is `arpino-linux-release.asc`. Its primary fingerprint is
 
 ## What to try
 
+- The default grid keeps targets sharp with a light tint. **Settings → Appearance → Blur behind grid** turns on optional desktop blur.
 - Point and click with the grid, steer with Free Mode and select named controls in Quick Mode.
 - Import an exported Mac layout in Settings. Preview the changes before applying them.
 - Try the optional loupe by selecting a display in KDE’s sharing dialog. Arpino keeps the cropped preview in memory.

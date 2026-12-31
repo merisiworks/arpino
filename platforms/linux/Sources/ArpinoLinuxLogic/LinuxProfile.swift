@@ -13,7 +13,9 @@ public struct LinuxProfile: Equatable, Sendable {
     // The document language is shared with the Mac. Option means Alt and
     // Command means Super on Linux. A missing grid shortcut uses Right Ctrl.
     public static let initial = try! SettingsDocument.new.changed(by: .values([
-        "shortcuts.grid": "tap rightControl", "shortcuts.pause": "control+option+shift+P"
+        "shortcuts.grid": "tap rightControl", "shortcuts.pause": "control+option+shift+P",
+        // Wayland exposes a blur region, without a per-window strength control.
+        "appearance.translucent": false
     ]))
 
     public static let defaults = initial.settings

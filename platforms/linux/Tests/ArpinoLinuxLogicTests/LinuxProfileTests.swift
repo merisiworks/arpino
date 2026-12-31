@@ -21,7 +21,33 @@ struct LinuxProfileTests {
         let bindings = try #require(properties["shortcuts"]?["properties"] as? [String: [String: Any]])
         #expect(bindings["grid"]?["default"] as? String == example.settings.runtime.shortcuts.grid.text)
         #expect(bindings["pause"]?["default"] as? String == "control+option+shift+P")
+        let appearance = try #require(properties["appearance"]?["properties"] as? [String: [String: Any]])
+        #expect(appearance["translucent"]?["default"] as? Bool == false)
         #expect(try LinuxProfile(Data(SettingsSchema.defaults.utf8)).settings == ArpinoSettings.defaults)
+    }
+
+    @Test func freshAndPartialLayoutsKeepTargetsVisibleWithoutWritingOverrides() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let store = try LinuxProfileStore(root: root.path)
+        let fresh = try store.load()
+        #expect(try store.read() == nil)
+        let partial = try LinuxProfile(Data(#"{"appearance":{"fontSize":16}}"#.utf8))
+        for profile in [fresh, partial, try LinuxProfile(Data(LinuxProfile.example.utf8))] {
+            let look = profile.settings.appearance
+            #expect(!look.isTranslucent && look.opacity == 0.5)
+            #expect(look.standard.colors.isEmpty)
+            #if os(Linux)
+            #expect(look.color(of: .backdrop, in: .standard) == "#08111A40")
+            #expect(look.color(of: .selection, in: .standard) == "#0E749040")
+            #else
+            // The portable suite also runs against the original palette on other hosts.
+            #expect(look.color(of: .backdrop, in: .standard) == "#08111AB8")
+            #expect(look.color(of: .selection, in: .standard) == "#0E749066")
+            #endif
+            #expect(look.color(of: .backdrop, in: .highContrast) == "#020617F0")
+            #expect(look.color(of: .selection, in: .highContrast) == "#155E75CC")
+        }
     }
 
     @Test func editingACommentedFileKeepsPlatformDefaults() throws {
@@ -49,10 +75,12 @@ struct LinuxProfileTests {
         let loaded = try store.load()
         #expect(loaded.isLegacy)
         #expect(loaded.settings.values["freeMode.scrollLines"] == 4)
-        #expect(loaded.settings.runtime == LinuxProfile.defaults.runtime || loaded.settings.places(
-            differingFrom: LinuxProfile.defaults) == ["freeMode.scrollLines"])
+        // The earlier full profile explicitly selected the system blur.
+        let legacy = try LinuxProfile(packaged, legacyDefault: packaged).settings
+        #expect(legacy.appearance.isTranslucent)
+        #expect(legacy.places(differingFrom: LinuxProfile.defaults) == ["appearance.translucent"])
+        #expect(loaded.settings.places(differingFrom: legacy) == ["freeMode.scrollLines"])
         #expect(try Data(contentsOf: path) == bytes)
-        #expect(try LinuxProfile(packaged, legacyDefault: packaged).settings == LinuxProfile.defaults)
 
         let changed = try loaded.document.changed(by: .values(["actions.rightClick": "I"]))
         try store.save(changed, replacing: bytes)

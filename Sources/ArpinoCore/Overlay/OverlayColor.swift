@@ -99,7 +99,12 @@ public enum Colorway: String, CaseIterable, Sendable {
         in look: OverlayLook
     ) -> (backdrop: String, border: String, labels: String, selection: String) {
         switch (self, look) {
+        #if os(Linux)
+        // Keep the target visible without fading the labels, border or grid lines.
+        case (.arpino, .standard): ("#08111A40", "#22D3EE", "#F8FAFC", "#0E749040")
+        #else
         case (.arpino, .standard): ("#08111AB8", "#22D3EE", "#F8FAFC", "#0E749066")
+        #endif
         case (.arpino, .highContrast): ("#020617F0", "#00E5FF", "#FFFFFF", "#155E75CC")
         case (.monochrome, .standard): ("#000000B8", "#BFBFBF", "#F2F2F2", "#3F3F3F66")
         case (.monochrome, .highContrast): ("#000000F0", "#FFFFFF", "#FFFFFF", "#202020CC")

@@ -78,6 +78,34 @@ struct LinuxProfileEditorTests {
         #expect(files.backups.isEmpty)
     }
 
+    @Test func appearancePreviewAndPaletteResetUseTheSameTintsAsTheGrid() throws {
+        let files = try Files(), editor = try files.editor()
+        let preview = try #require(editor.respond(to: "{}")["theme"] as? [String: Any])
+        let backdrop = Colorway.arpino.color(of: .backdrop, in: .standard)
+        let selection = Colorway.arpino.color(of: .selection, in: .standard)
+        #expect(preview["background"] as? String == backdrop)
+        #expect(preview["selection"] as? String == selection)
+        #expect(!editor.hasSavedConfiguration)
+
+        // Even the previous palette values are valid explicit choices.
+        let patch = ##"""
+        {"appearance.translucent":true,
+         "appearance.colors.backdrop":"#08111AB8","appearance.colors.selection":"#0E749066"}
+        """##
+        try editor.edit(Data(patch.utf8))
+        let saved = try files.editor().document.settings.appearance
+        #expect(saved.isTranslucent)
+        #expect(saved.color(of: .backdrop, in: .standard) == "#08111AB8")
+        #expect(saved.color(of: .selection, in: .standard) == "#0E749066")
+        try editor.edit(Data(#"{"appearance.colorway":"dracula"}"#.utf8))
+        #expect(editor.document.settings.appearance.color(of: .backdrop, in: .standard) == "#282A36B8")
+        try editor.edit(Data(#"{"appearance.colorway":"arpino"}"#.utf8))
+        let reset = try files.editor().document.settings.appearance
+        #expect(reset.isTranslucent && reset.standard.colors.isEmpty)
+        #expect(reset.color(of: .backdrop, in: .standard) == backdrop)
+        #expect(reset.color(of: .selection, in: .standard) == selection)
+    }
+
     @Test func editsGroupGridRowsAndColorwaysAndPreserveUserColors() throws {
         let files = try Files(), editor = try files.editor()
         try editor.edit(Data(##"{"appearance.colors.moveMark":"#543210","appearance.highContrast.colors.dragMark":"#FEDCBA"}"##.utf8))

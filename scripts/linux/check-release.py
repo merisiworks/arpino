@@ -117,7 +117,11 @@ def main():
         raise SystemExit("Usage: check-release.py BUNDLE.tar.zst PACKAGE.pkg.tar.zst")
     bundle, package = map(Path, sys.argv[1:])
     suffix = re.fullmatch(r"arpino-(\d+\.\d+\.\d+)-linux-x86_64\.tar\.zst", bundle.name)
-    require(suffix and package.name == f"arpino-{suffix[1]}-2-x86_64.pkg.tar.zst", "Unexpected file names")
+    recipe = (ROOT / "platforms/linux/arch/PKGBUILD.in").read_text()
+    revisions = re.findall(r"^pkgrel=([1-9][0-9]*)$", recipe, re.MULTILINE)
+    require(len(revisions) == 1, "Invalid Arch package revision")
+    require(suffix and package.name == f"arpino-{suffix[1]}-{revisions[0]}-x86_64.pkg.tar.zst",
+            "Unexpected file names")
     user = inspect(bundle, BUNDLE, bundle.name.removesuffix(".tar.zst") + "/")
     system = inspect(package, PACKAGE)
     for name in PROGRAMS | {PROFILE}:
