@@ -1,6 +1,15 @@
 # Install Arpino
 
-For the **Arch Linux preview**, follow [the Linux guide](platforms/linux/README.md). It covers signed packages, desktop access, updates and removal.
+## Arch Linux preview
+
+Use a fully updated x86_64 system with KDE Plasma on Wayland. You need KWin 6.8 or later, Qt 6.12 or later and glibc 2.44 or later.
+
+1. Read the [prerequisites](platforms/linux/README.md#prerequisites).
+2. [Install the signed package with pacman](platforms/linux/README.md#install-with-pacman). For a different method, see [Install for one user](platforms/linux/README.md#install-for-one-user).
+3. Run `arpino --check` as your regular user. If a check fails, see [Device access](platforms/linux/README.md#device-access).
+4. Open **Arpino** from the application menu. Follow [Start here](platforms/linux/README.md#start-here) to try the grid.
+
+See [Update or remove](platforms/linux/README.md#update-or-remove) for later changes.
 
 ## macOS
 

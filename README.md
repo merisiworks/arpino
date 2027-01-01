@@ -66,7 +66,13 @@ Press **U** to pick up an item. Choose its destination and press **U** again to 
 
 ### Arch Linux preview
 
-[Install Arpino with pacman](platforms/linux/README.md#install-with-pacman) on an x86_64 PC running KDE Plasma on Wayland. Read [Device access](platforms/linux/README.md#device-access) before granting permissions. A new profile starts with Pointer Actions off. Press **Left Ctrl + Right Ctrl + Escape** for emergency release.
+The [Arch Linux preview](https://github.com/merisiworks/arpino/releases/tag/linux-v0.3.0) runs on x86_64 PCs with KDE Plasma on Wayland.
+
+1. Read the [prerequisites](platforms/linux/README.md#prerequisites).
+2. [Install Arpino with pacman](platforms/linux/README.md#install-with-pacman).
+3. Run `arpino --check` as your regular user. For missing permissions, see [Device access](platforms/linux/README.md#device-access).
+
+New profiles start with Pointer Actions off. For emergency release, press **Left Ctrl + Right Ctrl + Escape**.
 
 ### macOS
 

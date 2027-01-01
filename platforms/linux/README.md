@@ -1,14 +1,40 @@
 # Arpino for Arch Linux
 
-Use your keyboard to point, click, drag and scroll on **KDE Plasma with Wayland**. Arpino 0.3.0-linux is the first Arch preview for x86_64. It shares the pointing engine and settings format with [Arpino for Mac](https://github.com/merisiworks/arpino). Press and release **Right Ctrl** for the grid or **Right Alt** for Quick Mode.
+Use your keyboard to point, click, drag and scroll. Tap **Right Ctrl** for the grid or **Right Alt** for Quick Mode.
 
-**Before installing**, check that you are in a local Plasma Wayland session with KWin 6.8 or later. This build needs glibc 2.44 or later and Qt 6.12 or later. Other desktops, X11, ARM and other distributions are outside this preview. Use a fully updated Arch system. If a library is too old, upgrade Arch as a whole.
+The [Arch preview](https://github.com/merisiworks/arpino/releases/tag/linux-v0.3.0) includes package `0.3.0-5`. The app shows `0.3.0-linux`. It uses the same pointing engine and settings format as [Arpino for Mac](https://github.com/merisiworks/arpino).
+
+## Prerequisites
+
+Use a fully updated **Arch Linux x86_64** system. Sign in locally to **KDE Plasma (Wayland)**. This preview does not support other distributions, other desktops, X11 or ARM.
+
+| Requirement | How to check |
+| --- | --- |
+| x86_64 processor | `uname -m` shows `x86_64`. |
+| KDE Plasma on Wayland | In Plasma, `echo "$XDG_SESSION_TYPE"` shows `wayland`. |
+| KWin 6.8 or later, Qt 6.12 or later, glibc 2.44 or later | `pacman -Q kwin qt6-base glibc` shows the installed versions. |
+
+If a library is too old, update the full Arch system. You do not need to install Swift.
+
+For the pacman installation, you need Bash, curl, GnuPG with `--assert-signer` and permission to use `sudo pacman`. On an up-to-date system, use `sudo pacman -S --needed curl gnupg` to install missing tools. Pacman installs the [required libraries](arch/PKGBUILD.in).
+
+Arpino needs access to your keyboard, pointer and `/dev/uinput`. Neither installer gives you these permissions. After installation, use `arpino --check` to see which permissions you need.
+
+For the optional pause shortcut and screen sharing, you need `xdg-desktop-portal-kde`. The loupe also needs PipeWire.
 
 ## Install with pacman
 
-Quit any running copy from the tray. If you previously used the per-user installer, first turn off **Open Arpino at login** and use that bundle’s `./uninstall.sh`. Your preferences stay in place. Choose one installation method.
+Use one installation method. To install Arpino in your home folder, see [Install for one user](#install-for-one-user).
 
-The [Arch preview](https://github.com/merisiworks/arpino/releases/tag/linux-v0.3.0) is a separate release from the Mac download. Check that the Linux signing fingerprint below matches the one published by Merisi Works. The commands need curl and a current version of GnuPG. They use a temporary keyring and verify the package before asking for administrator rights.
+- If you installed Arpino with pacman, quit it from the tray.
+- If you used the per-user installer, turn off **Open Arpino at login**. Quit Arpino. Run `./uninstall.sh` in the old bundle folder. This keeps your preferences.
+
+The [Linux signing key](arch/arpino-linux-release.asc) has this [fingerprint](arch/fingerprint).
+
+`F337 3F0E 3464 A86D A77B 1010 993E 042F AB85 2A29`
+
+1. Compare it with the fingerprint from Merisi Works. If they differ, stop.
+2. Run this block in Bash as your regular user. It downloads the package and verifies the signature in a temporary keyring. Only pacman needs administrator access.
 
 ```bash
 (
@@ -29,26 +55,74 @@ The [Arch preview](https://github.com/merisiworks/arpino/releases/tag/linux-v0.3
 )
 ```
 
-GnuPG can report unknown owner trust in this temporary keyring. The command checks the signing fingerprint explicitly. Stop on an error, an unexpected fingerprint or a failed signature. If your administrator requires a package signature in pacman’s own keyring, ask them to verify the release key and install the package under their policy.
+GnuPG can show a trust warning because the keyring is temporary. The command also checks the full fingerprint. **Stop if verification fails.** If pacman needs the key in its own keyring, ask your administrator to verify the key before installation.
+
+## Start here
+
+Run Arpino without sudo.
+
+1. Run `arpino --check` as your regular user. For a per-user installation, use `~/.local/bin/arpino --check`. This check does not take control of the keyboard, move the pointer or change settings.
+2. If a check fails, see [Device access](#device-access).
+3. Open **Arpino** from the application menu. Look for the seven-dot hand in the tray. **Getting Started** opens on first launch.
+
+### Find buttons and links
+
+Desktop accessibility helps Arpino find controls in Firefox and other supported apps. **Other accessibility tools can also inspect controls across your account.** This setting stays on after you quit Arpino.
+
+On the first page of **Getting Started**, select one option.
+
+- To turn discovery on, select **Enable Desktop Accessibility…**. In the dialog, select **Enable Accessibility**. Then select **Next**.
+- To continue without a change, select **Not now**.
+- If desktop accessibility is already on, select **Next**.
+
+You can [change this setting later](#find-controls-in-firefox-and-other-apps).
+
+### Try the grid
+
+New profiles start with Pointer Actions off. **Upgrades keep your saved setting.** If Pointer Actions are on, select **Turn Off Pointer Actions** in the tray before you practice.
+
+1. Tap **Right Ctrl**. Release the key before you type.
+2. Type the two letters over the practice button in order. The first selects the row. The second selects the column.
+3. When the mark is on the button, press **Escape**.
+
+**Pointer Actions also enable clicks in other apps.** With guidance off, Arpino can click when you release the third grid key.
+
+To try a click, select **Turn On Pointer Actions** in the tray. Open the grid again. Select the target. Press **Space** to click it.
+
+To repeat the guide, select **Getting Started** in the tray. You can also open Arpino again on an unlocked desktop while the same copy is idle.
+
+### Pause or stop Arpino
+
+The hand icon is solid when Arpino can control the pointer. It dims in preview or when you pause Arpino. An orange dot indicates a problem.
+
+- **Escape** closes the current mode and releases a held mouse button.
+- **Left Ctrl + Right Ctrl + Escape** requests emergency release and pauses Arpino. The tray also has **Emergency release**. Make sure Arpino has released the item.
+- After emergency release, **Resume Arpino** keeps you in preview until you quit. A restart can enable clicks again. To clear the saved setting, select **Keep Pointer Actions Off at Next Launch**.
 
 ## Device access
 
-As your **ordinary desktop user**, run `arpino --check`. It tests access without taking over a keyboard, moving the pointer or changing any settings. If all checks pass, go to [Start here](#start-here). The tray also has **Check Permissions…**. Run the app without `sudo`.
+**Other programs that run under your account can use the same input permissions.** They can read keystrokes or send input even when Pointer Actions are off. Do not grant these permissions on a shared or untrusted computer. If you are unsure, ask your administrator.
 
-Arpino needs to read the keyboards and pointing devices it monitors and use `/dev/uinput` to create virtual devices. Neither installer grants these rights. **Granting them to your account also lets other processes running as you read those devices or send input.** This includes activity outside Arpino, even while Pointer Actions are off. Avoid granting these rights on shared or untrusted machines. Ask your administrator if unsure.
+Run `arpino --check` without sudo. For a window with all seven checks, use `arpino --check --window` or **Check Permissions…** in the tray. Neither check changes your settings. From an extracted bundle, use `./build/arpino --check`.
 
-- **Keyboard and pointer access**. The terminal check lists the numbered `/dev/input/eventN` nodes it could identify but could not read. Check which device each number currently represents in `/sys/class/input/eventN/device/name`. Device numbers can change on reconnection.
-- **Virtual input**. If `/dev/uinput` is absent, an administrator can load the kernel module with `sudo modprobe uinput`. Run the check again.
-- **Wayland or KWin**. Sign in locally to **Plasma (Wayland)**. Device permissions cannot fix a different desktop or a remote session.
+| If this check fails | What to do |
+| --- | --- |
+| Keyboard or pointer | Find the `/dev/input/eventN` paths in the report. Use `/sys/class/input/eventN/device/name` to identify each device. Arpino needs read access to the devices it monitors. |
+| Virtual input | Arpino needs read and write access to `/dev/uinput` to create virtual devices. If the file is missing, an administrator can load the module with `sudo modprobe uinput`. |
+| Wayland or KWin | Sign in locally to **Plasma (Wayland)**. Changes to device permissions cannot correct a desktop or session error. |
 
-For a temporary trial on your own computer, an administrator can use the `acl` tools on **only the devices that failed**. Here `event7` is an example. Replace it with a device you identified, check its current ACL with `getfacl`, and skip any command for access you already have. Keep existing access rules intact. If the device already has special ACLs, ask your administrator to adjust them.
+### Temporary access on your own computer
+
+Use the `acl` tools only for devices that failed the check. **`event7` is an example.** Replace `event7` with the device number from your report. Device numbers can change when you reconnect a device.
+
+Make sure the device name is correct. Read the access control list for each device. If it already has special permissions, ask your administrator for help.
 
 ```bash
 cat /sys/class/input/event7/device/name
 getfacl -p /dev/input/event7 /dev/uinput
 ```
 
-After reviewing those paths, grant read access separately for each required input and grant virtual input access only if needed.
+Run only the commands for missing permissions. Repeat the first command for each input device that needs read access.
 
 ```bash
 sudo setfacl -m "u:$(id -u):r--" /dev/input/event7
@@ -56,27 +130,16 @@ sudo setfacl -m "u:$(id -u):rw-" /dev/uinput
 arpino --check
 ```
 
-These grants are tied to the device nodes. They can survive logout until the nodes are recreated. Quit Arpino before removing them. To undo only entries you just added, check the device names again and use the same paths.
+If all checks pass, return to [Start here](#start-here). If Arpino stays paused after you correct the problem, select **Resume Arpino**.
+
+These permissions can stay in effect after logout until the system creates the device files again. To remove them, quit Arpino first. Make sure each device number still identifies the same device. Remove only the entries you added.
 
 ```bash
 sudo setfacl -x "u:$(id -u)" /dev/input/event7
 sudo setfacl -x "u:$(id -u)" /dev/uinput
 ```
 
-Do not make devices world-writable. Keep device names, typed text, home paths and the complete terminal output out of public bug reports.
-
-## Start here
-
-1. Run `arpino --check` as yourself. It checks desktop access and shows whether Pointer Actions are saved on. In an extracted bundle use `./build/arpino --check`. Quit an older listener before starting another copy.
-2. Open **Arpino** from the application menu. Look for the seven-dot hand in the tray. **Getting Started** opens on the first ordinary launch. Open it again from the tray, or launch the same copy again on an unlocked desktop while Arpino is idle.
-3. On **Find buttons and links**, choose **Enable Desktop Accessibility…** and confirm to help Arpino find controls in Firefox and other supported apps. This applies to your account and lets other accessibility tools inspect controls too. Choose **Not now** to go straight to grid practice. If accessibility is already on, choose **Next**.
-4. New profiles start in preview. **Existing users keep their saved Pointer Actions choice.** For practice without moving, clicking, dragging or scrolling, choose **Turn Off Pointer Actions** first.
-5. Tap and release **Right Ctrl**. Type the two letters over the practice button in order. The first chooses the row, the second the column. In preview, press **Escape** when the mark is on the button.
-6. To try a real click, use **Turn On Pointer Actions** in the tray. This also enables actions in other apps. Open the grid, aim again and press **Space** to click the marked target. With guidance off, releasing the third grid key can click immediately.
-
-The hand is solid while the listener can act. It dims when paused or in preview. An orange dot indicates a problem. **Check Permissions…** in the tray or guide shows the same seven checks as `arpino --check --window`. It makes no changes. Use **Resume Arpino** after fixing access if the listener stays stopped.
-
-**Escape** closes a mode and releases a held mouse button. **Left Ctrl + Right Ctrl + Escape** requests emergency release and pauses listening. The tray also has **Emergency release**. Check that any held item is free. After an emergency, Resume gives you preview for the rest of the run. Restarting can restore a saved opt-in. Choose **Keep Pointer Actions Off at Next Launch** to clear it.
+Never give all users write access to input devices. Omit device names, typed text, home paths and full terminal output from public bug reports.
 
 ## Point and click
 
@@ -105,13 +168,20 @@ E R T Y
 
 ### Find controls in Firefox and other apps
 
-The first page of **Getting Started** offers desktop accessibility even if Arpino needs device permissions. Choose **Enable Desktop Accessibility…** and confirm, or choose **Not now** to leave it off. Upgrading keeps your choice and does not repeat the first-run guide.
+**Getting Started** offers desktop accessibility even if Arpino still needs device permissions. An upgrade keeps your choice. It does not repeat the first-run guide.
 
-To change this later, open **Settings → General → Control discovery**, select **Enable desktop accessibility** and confirm. Close Settings, focus the app and tap **Right Alt** to show labels. You can also use **Guided** with the grid. If the app was already open, give it a moment to publish its controls and try again. Some apps need to be reopened.
+1. Open **Settings → General → Control discovery**.
+2. Select **Enable desktop accessibility**. In the dialog, select **Enable Accessibility**.
+3. Close Settings. Switch to Firefox or another supported app.
+4. Tap **Right Alt** to show labels. You can also select **Guided** for the grid.
 
-This optional switch changes the desktop accessibility setting for your Linux account. Other accessibility clients in your session can inspect controls across apps. The setting stays on when Arpino quits. Turning it off in the same pane can affect screen readers and other tools. Arpino does not edit browser profiles or start a screen reader. The switch is separate from Pointer Actions and from layout imports, resets and backups.
+If the app was open before you enabled discovery, wait a moment. Try **Right Alt** again. Some apps need a restart.
 
-**Check Permissions** and `arpino --check` show the current state. Apps decide which controls they expose. Arpino can skip translucent controls, covered links and very large pages when it cannot verify a target. If a page has no usable labels, **Right Ctrl** still opens the grid.
+This setting stays on after you quit Arpino. Other accessibility tools in your session can inspect controls across apps. If you turn it off here, screen readers and other tools can lose access. Arpino does not change browser profiles or start a screen reader.
+
+Pointer Actions, layout imports, resets and backups do not change desktop accessibility. **Check Permissions…** and `arpino --check` show its current state.
+
+Each app controls which targets it shows to Arpino. Arpino can skip translucent controls, covered links or very large pages if it cannot verify a target. If no labels appear, tap **Right Ctrl** to use the grid.
 
 ### Guided or exact
 
@@ -192,11 +262,18 @@ Arpino observes key events while idle. During a mode it takes the keyboards toge
 
 Use separate, non-overlapping displays. Keep the front window on one display for its grid, Quick Mode or guidance. A display layout change cancels the target. KWin decorations and apps with incomplete accessibility support may have no labels. Use the display grid there. A keyboard that also acts as a pointer on the same device node is excluded. Physical monitor seams, hotplug, AltGr and unusual keyboard layouts still need hands-on verification.
 
-## Update or remove
+## Install for one user
 
-Quit Arpino before changing versions. To update a pacman installation, verify and install the newer package using its release instructions. Arpino never updates itself. For removal, turn off **Open Arpino at login**, quit from the tray and run `sudo pacman -R arpino`. Remove any temporary device permissions separately.
+Use this method to install Arpino in your home folder. You need the same [libraries](arch/PKGBUILD.in) and [device permissions](#device-access) as for the pacman package. You also need Bash, GnuPG with `--assert-signer`, GNU tar, zstd, binutils, coreutils, procps-ng and util-linux.
 
-**Per-user alternative**. This archive needs the same libraries and device permissions. Download `arpino-0.3.0-linux-x86_64.tar.zst`, its `.sig` and `arpino-linux-release.asc` from the [same release](https://github.com/merisiworks/arpino/releases/tag/linux-v0.3.0). From the folder with those three files, run the following as yourself.
+1. If you installed Arpino with pacman, [remove that copy](#update-or-remove) first. Otherwise, quit any open copy of Arpino.
+2. From the [Arch preview](https://github.com/merisiworks/arpino/releases/tag/linux-v0.3.0), download these files into an empty folder.
+   - `arpino-0.3.0-linux-x86_64.tar.zst`
+   - `arpino-0.3.0-linux-x86_64.tar.zst.sig`
+   - `arpino-linux-release.asc`
+3. Compare the [Linux key fingerprint](arch/fingerprint) with the fingerprint from Merisi Works. If the fingerprints differ, stop.
+4. Open a terminal in the download folder.
+5. Run this block in Bash as your regular user. It verifies the signature before it extracts the archive.
 
 ```bash
 (
@@ -214,9 +291,22 @@ Quit Arpino before changing versions. To update a pacman installation, verify an
 )
 ```
 
-Run `~/.local/bin/arpino --check`, then open Arpino from the application menu. Keep the extracted folder and run `./uninstall.sh` from inside it to remove unchanged files. The program lives in `$XDG_DATA_HOME/arpino`, normally `~/.local/share/arpino`.
+Keep the extracted folder for removal. The installer puts Arpino in `$XDG_DATA_HOME/arpino`, usually `~/.local/share/arpino`.
 
-Both methods preserve your settings. A previously saved Pointer Actions choice can enable real clicks at the next launch. For a rollback after editing an older layout, quit Arpino, keep the current file and restore your original backup before opening the older version.
+After installation, go to [Start here](#start-here).
+
+## Update or remove
+
+Arpino does not update itself. Before an update, quit Arpino from the tray. Follow the installation instructions for the new release. Use the same installation method.
+
+To remove Arpino, first turn off **Open Arpino at login**. Quit Arpino from the tray.
+
+- **Pacman**. Run `sudo pacman -R arpino`.
+- **Per-user installation**. In the extracted folder, run `./uninstall.sh`. The script removes only files that have not changed.
+
+Remove any [temporary device permissions](#temporary-access-on-your-own-computer) you added. Both methods keep your settings. If Pointer Actions were on, Arpino can click again at the next launch.
+
+To go back to an older version after a layout change, quit Arpino. Keep a copy of the current file. Restore the original backup before you open the older version.
 
 ## From a source checkout
 
