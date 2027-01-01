@@ -66,7 +66,7 @@ Press **U** to pick up an item. Choose its destination and press **U** again to 
 
 ### Arch Linux preview
 
-The [Arch Linux preview](https://github.com/merisiworks/arpino/releases/tag/linux-v0.3.0) runs on x86_64 PCs with KDE Plasma on Wayland.
+The [Arch Linux preview](https://github.com/merisiworks/arpino/releases/tag/linux-v0.3.1) runs on x86_64 PCs with KDE Plasma on Wayland.
 
 1. Read the [prerequisites](platforms/linux/README.md#prerequisites).
 2. [Install Arpino with pacman](platforms/linux/README.md#install-with-pacman).

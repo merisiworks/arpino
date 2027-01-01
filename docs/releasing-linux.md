@@ -7,12 +7,12 @@ The Linux preview has its own version and tag. The [Mac release process](releasi
 Build in an up-to-date, unprivileged Arch x86_64 account. Start from a clean checkout of the exact public commit you intend to tag. Keep your signing home private and outside the checkout.
 
 1. Review the [build tools and test requirements](../platforms/linux/README.md#from-a-source-checkout). Install the tools for both package formats, Python 3.14+, GnuPG and Git. Only the build needs the Swift 6.4 toolchain.
-2. Check the version in `platforms/linux/Sources/ArpinoLinux/main.swift` and the package revision and minimum library versions in [PKGBUILD.in](../platforms/linux/arch/PKGBUILD.in). Update the [guide](../platforms/linux/README.md) and [release notes](../platforms/linux/release-notes.md). For the first preview the tag is `linux-v0.3.0`. Package revision 5 includes the lighter grid, optional desktop accessibility in Getting Started and Settings, and Firefox discovery fixes.
+2. Check the version in `platforms/linux/Sources/ArpinoLinux/main.swift` and the package revision and minimum library versions in [PKGBUILD.in](../platforms/linux/arch/PKGBUILD.in). Update the [guide](../platforms/linux/README.md) and [release notes](../platforms/linux/release-notes.md). Use a new Linux tag for every build you publish. For example, version 0.3.1 uses `linux-v0.3.1` and starts at package revision 1.
 3. Review the diff and commit attribution for personal data. Only the public key and its fingerprint belong in the repository. Compare the fingerprint against the release key through a separate trusted channel.
 4. Run the following with Swift on `PATH`. The destination must be new.
 
 ```bash
-out="$HOME/arpino-arch-0.3.0"
+out="$HOME/arpino-arch-0.3.1"
 scripts/linux/release-arch.sh prepare "$out"
 ```
 
@@ -40,7 +40,7 @@ Signing checks the commit, manifest and packages again. Each signature is verifi
 ## Publish after review
 
 1. Verify that the reviewed commit is public in `merisiworks/arpino`. If merging changed it, start again at the actual commit. Check that the Linux tag is unused.
-2. Create a GitHub **pre-release** using `linux-v0.3.0` at that exact commit. Leave **Set as the latest release** off so the Mac download stays current. Use [the Linux notes](../platforms/linux/release-notes.md). Attach only the seven files under `signed/downloads/`. Never attach the working directory, logs, signing home or recovery files.
+2. Create a GitHub **pre-release** using `linux-v0.3.1` at that exact commit. Leave **Set as the latest release** off so the Mac download stays current. Use [the Linux notes](../platforms/linux/release-notes.md). Attach only the seven files under `signed/downloads/`. Never attach the working directory, logs, signing home or recovery files.
 3. Test both downloads and the signature instructions from an empty folder on a clean Arch Plasma system. Confirm the default GitHub release is still the current Mac build.
 4. Only when both source URLs work, submit `signed/aur/PKGBUILD` and `signed/aur/.SRCINFO` to the [Arch User Repository](https://wiki.archlinux.org/title/AUR_submission_guidelines) as `arpino-bin`. Choose project-safe Git attribution and review the generated metadata. The AUR contains the recipe only. Test a clean build from the public URL before advertising the helper command.
 

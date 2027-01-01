@@ -1,8 +1,16 @@
-# Arpino 0.3.0 for Arch Linux
+# Arpino 0.3.1 for Arch Linux
 
 Use your keyboard to point, click, drag and scroll on Arch Linux. Tap **Right Ctrl** for the grid or **Right Alt** for Quick Mode.
 
-This preview shares its pointing engine and settings format with [Arpino 1.0.1 for Mac](https://github.com/merisiworks/arpino/releases/tag/v1.0.1). The Arch package is `0.3.0-5`. The app shows `0.3.0-linux`.
+This preview shares its pointing engine and settings format with [Arpino 1.0.1 for Mac](https://github.com/merisiworks/arpino/releases/tag/v1.0.1). The Arch package is `0.3.1-1`. The app shows `0.3.1-linux`.
+
+## What changed in 0.3.1
+
+- If you switch apps or type a key that goes to the foreground app while a click is pending, Arpino cancels the click. This includes Home and AltGr characters.
+- Releasing a key while holding Right Alt no longer leaves the grid stuck open.
+- Continuous Grid keeps the next click when an Arpino action brings its intended window forward. This also works on displays with different scale settings.
+- Optional blur now reaches the grid edges at fractional scales. The default grid still uses a light tint with blur off.
+- Arpino resumes loading edits to `config.json` after you replace the settings folder.
 
 ## Prerequisites
 

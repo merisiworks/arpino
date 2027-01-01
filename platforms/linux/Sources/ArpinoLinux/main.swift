@@ -7,7 +7,7 @@ import Foundation
 import Glibc
 import MerisiCore
 
-let arpinoVersion = "0.3.0-linux"
+let arpinoVersion = "0.3.1-linux"
 
 func say(_ text: String) { FileHandle.standardOutput.write(Data((text + "\n").utf8)) }
 func complain(_ text: String) { FileHandle.standardError.write(Data(("arpino: " + text + "\n").utf8)) }

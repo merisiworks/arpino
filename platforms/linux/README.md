@@ -2,7 +2,7 @@
 
 Use your keyboard to point, click, drag and scroll. Tap **Right Ctrl** for the grid or **Right Alt** for Quick Mode.
 
-The [Arch preview](https://github.com/merisiworks/arpino/releases/tag/linux-v0.3.0) includes package `0.3.0-5`. The app shows `0.3.0-linux`. It uses the same pointing engine and settings format as [Arpino for Mac](https://github.com/merisiworks/arpino).
+The [Arch preview](https://github.com/merisiworks/arpino/releases/tag/linux-v0.3.1) includes package `0.3.1-1`. The app shows `0.3.1-linux`. It uses the same pointing engine and settings format as [Arpino for Mac](https://github.com/merisiworks/arpino).
 
 ## Prerequisites
 
@@ -42,8 +42,8 @@ The [Linux signing key](arch/arpino-linux-release.asc) has this [fingerprint](ar
   work=$(mktemp -d)
   trap 'rm -rf -- "$work"' EXIT
   cd "$work"
-  base=https://github.com/merisiworks/arpino/releases/download/linux-v0.3.0
-  pkg=arpino-0.3.0-5-x86_64.pkg.tar.zst
+  base=https://github.com/merisiworks/arpino/releases/download/linux-v0.3.1
+  pkg=arpino-0.3.1-1-x86_64.pkg.tar.zst
   key=F3373F0E3464A86DA77B1010993E042FAB852A29
   curl -fLsS "$base/$pkg" -o "$pkg"
   curl -fLsS "$base/$pkg.sig" -o arpino.sig
@@ -267,9 +267,9 @@ Use separate, non-overlapping displays. Keep the front window on one display for
 Use this method to install Arpino in your home folder. You need the same [libraries](arch/PKGBUILD.in) and [device permissions](#device-access) as for the pacman package. You also need Bash, GnuPG with `--assert-signer`, GNU tar, zstd, binutils, coreutils, procps-ng and util-linux.
 
 1. If you installed Arpino with pacman, [remove that copy](#update-or-remove) first. Otherwise, quit any open copy of Arpino.
-2. From the [Arch preview](https://github.com/merisiworks/arpino/releases/tag/linux-v0.3.0), download these files into an empty folder.
-   - `arpino-0.3.0-linux-x86_64.tar.zst`
-   - `arpino-0.3.0-linux-x86_64.tar.zst.sig`
+2. From the [Arch preview](https://github.com/merisiworks/arpino/releases/tag/linux-v0.3.1), download these files into an empty folder.
+   - `arpino-0.3.1-linux-x86_64.tar.zst`
+   - `arpino-0.3.1-linux-x86_64.tar.zst.sig`
    - `arpino-linux-release.asc`
 3. Compare the [Linux key fingerprint](arch/fingerprint) with the fingerprint from Merisi Works. If the fingerprints differ, stop.
 4. Open a terminal in the download folder.
@@ -280,7 +280,7 @@ Use this method to install Arpino in your home folder. You need the same [librar
   set -eu
   keys=$(mktemp -d)
   trap 'rm -rf -- "$keys"' EXIT
-  dir=arpino-0.3.0-linux-x86_64
+  dir=arpino-0.3.1-linux-x86_64
   test ! -e "$dir" && test ! -L "$dir" || { echo "Use a fresh download folder."; exit 1; }
   gpg --no-options --batch --homedir "$keys" --dearmor < arpino-linux-release.asc > "$keys/release.gpg"
   key=F3373F0E3464A86DA77B1010993E042FAB852A29
