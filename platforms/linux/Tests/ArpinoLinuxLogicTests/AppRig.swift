@@ -112,6 +112,8 @@ final class AppRig: @unchecked Sendable {
     private(set) var lastPreview: LinuxGuidePreview?
     private(set) var status: WindowsTrayModel?
     func onLinuxUI<T>(_ body: (LinuxAppAssembly) -> T) -> T { ui.sync { body(linux!) } }
+    /// The test compositor always acknowledges this target question.
+    static let focusTarget: Int32 = 41
     var outcome = LinuxInputOutcome.running
     /// Runs inside the next decision, on the input thread.
     var blockInCore: (@Sendable () -> Void)?
@@ -203,7 +205,7 @@ final class AppRig: @unchecked Sendable {
             services.renderTray = { [weak self] in self?.status = $0 }
             let targets = LinuxCoreTargets(windows: windows, monitors: services.monitors,
                                            now: services.nowNanoseconds, connect: quickConnect ?? guidedConnect ?? { _, _ in nil })
-            linux = LinuxAppAssembly(services: services, targets: targets,
+            linux = LinuxAppAssembly(services: services, targets: targets, focusTarget: { _ in AppRig.focusTarget },
                 shown: { [weak self] in self?.lastPreview = LinuxGuidePreview($0) },
                 connect: { [unowned self] in (coreInput, location) = ($0, $1) })
             onLinuxUI {

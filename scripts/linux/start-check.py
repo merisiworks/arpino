@@ -725,6 +725,20 @@ try:
         good = wait(lambda: menu(found)[1] == lines, 5)
         report("and forgotten once it is gone", bool(good), "the menu is as before" if good else json.dumps(menu(found)[1]))
 
+        # Replacing the whole directory invalidates the old inotify watch.
+        # Leave it absent past the normal debounce, then change the new copy.
+        folder = Path(settings).parent
+        previous = folder.with_name("previous-settings")
+        folder.rename(previous)
+        wait(lambda: False, 0.5)
+        shutil.copytree(previous, folder)
+        Path(settings).write_text("{ this is not a settings file")
+        noticed = wait(lambda: menu(found)[1] == broken, 4)
+        os.remove(settings)
+        recovered = wait(lambda: menu(found)[1] == lines, 4)
+        report("automatic reload follows a replacement settings directory",
+               bool(noticed and recovered and app.poll() is None), f"noticed {bool(noticed)}, restored {bool(recovered)}")
+
         def action(name):
             return next((i for i, label, enabled in menu(found)[1] if label == name and enabled), None)
         setup = "Set Up Pause Shortcut…"

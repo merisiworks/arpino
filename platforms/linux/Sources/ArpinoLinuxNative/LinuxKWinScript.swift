@@ -1,6 +1,7 @@
 /// KWin keeps the active window object and tells Arpino only its frame and
 /// whether a point still belongs to it. The window is never raised or focused.
-/// The bus link supplies report(), windowAnswer(), changed() and ownPID.
+/// The bus link supplies report(), windowAnswer(), changed(), frontApp() and
+/// ownPID. A focus change carries only a matching question number or zero.
 let linuxKWinScript = """
     let watched = null, token = 0;
     const signals = ['activeChanged', 'frameGeometryChanged', 'clientGeometryChanged', 'bufferGeometryChanged', 'closed',
@@ -34,14 +35,29 @@ let linuxKWinScript = """
         for (const signal of signals) w[signal].connect(lost);
         return true;
     }
-    function topmost(x, y) {
+    function windowOnTop(x, y) {
         const hits = workspace.windowAt({x:x, y:y}, -1);
         for (const w of hits) {
             // KWin can include our own input-transparent layer in this list.
             if (w.pid === ownPID && w.utility) continue;
-            return w === watched;
+            return w;
         }
-        return false;
+        return null;
+    }
+    function topmost(x, y) {
+        const w = windowOnTop(x, y);
+        return w !== null && w === watched;
+    }
+    // Like the Mac, follow the app and not its windows. A dialog of the same
+    // app is no change, nor is the moment in which no window is active.
+    let front = workspace.activeWindow ? workspace.activeWindow.pid : 0;
+    let expected = null;
+    function activated(w) {
+        if (!w || w.pid === front) return;
+        front = w.pid;
+        const target = expected;
+        expected = null;
+        frontApp(target && target.window === w ? target.serial : 0);
     }
     function check(id, parts) {
         if (id !== token || !eligible(watched) || !topmost(Number(parts[3]), Number(parts[4]))) return false;
@@ -52,6 +68,17 @@ let linuxKWinScript = """
     }
     function windowQuestion(command) {
         const parts = command.split(' '), serial = Number(parts[0]), id = Number(parts[2]);
+        if (parts[1] === 'target') {
+            // Remember what is here before the pointer acts. Looking after a
+            // switch would accept a different window covering the same point.
+            expected = null;
+            try {
+                const w = windowOnTop(Number(parts[3]), Number(parts[4]));
+                if (w && w.pid !== front) expected = {window:w, serial:serial};
+            } catch (_) {}
+            windowAnswer(serial, '[]');
+            return;
+        }
         let frame = [];
         try {
             if (parts[1] === 'end') {
@@ -68,6 +95,7 @@ let linuxKWinScript = """
         if (typeof request === 'number') report(request);
         if (typeof request === 'string') windowQuestion(request);
     }
+    try { workspace.windowActivated.connect(activated); } catch (_) {}
     workspace.currentDesktopChanged.connect(lost);
     workspace.currentActivityChanged.connect(lost);
     workspace.screensChanged.connect(lost);

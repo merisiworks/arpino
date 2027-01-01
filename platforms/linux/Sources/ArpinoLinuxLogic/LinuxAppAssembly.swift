@@ -31,6 +31,7 @@ public final class LinuxAppAssembly: @unchecked Sendable {
     private let showGuidance: @Sendable (LinuxGuidanceSettings) -> Void
     private let permission = LinuxRuntimePermission()
     private let keys = LinuxPressedKeys()
+    private let frontApps: LinuxFrontAppChanges
     private var policy = WindowsLifecyclePolicy()
     private var actions: WindowsPointerActionsChoice
     private var profile: LinuxProfile = .standard
@@ -67,6 +68,7 @@ public final class LinuxAppAssembly: @unchecked Sendable {
 
     public init(
         services: WindowsAppServices, targets: LinuxCoreTargets,
+        focusTarget: @escaping @Sendable (WindowsPhysicalPixel) -> Int32? = { _ in nil },
         draw: LinuxCoreOverlay.Draw? = nil,
         shown: @escaping @Sendable (ArpinoCore.OverlayFrame?) -> Void = { _ in },
         configureLoupe: @escaping @Sendable (Double?, Bool) -> Void = { _, _ in },
@@ -75,6 +77,7 @@ public final class LinuxAppAssembly: @unchecked Sendable {
         connect: @escaping @Sendable (LinuxCoreInput, @escaping @Sendable () -> MerisiCore.DesktopPoint?) -> Void
     ) {
         self.services = services
+        frontApps = LinuxFrontAppChanges(now: services.nowNanoseconds, target: focusTarget)
         self.targets = targets
         self.draw = draw
         self.shown = shown
@@ -145,7 +148,7 @@ public final class LinuxAppAssembly: @unchecked Sendable {
             guard let pixel = device.cursorPixel() else { return nil }
             return LinuxCoreGeometry.cursorPoint(pixel, in: services.monitors())
         }
-        let output = LinuxCorePointer(device: device, authority: { permission.pointer },
+        let output = LinuxCorePointer(device: device, authority: { permission.pointer }, frontApps: frontApps,
                                       modifiersAgree: { keys.matches($0) }, now: services.nowNanoseconds)
         let kernel = ArpinoCore.SafetyKernel(
             monotonicNowNanoseconds: services.nowNanoseconds, pointerEffectOutput: output,
@@ -433,6 +436,12 @@ public final class LinuxAppAssembly: @unchecked Sendable {
         if runtime.snapshot.phase == .unavailable { stopListening() }
         else { startListening() }
         render()
+    }
+
+    /// KWin reports zero unless the new window was the intended target.
+    public func frontAppChanged(target: Int32) {
+        guard !terminating, !frontApps.isOwn(target) else { return }
+        runtime?.applicationFocusChanged()
     }
 
     public func systemAppearanceChanged() {

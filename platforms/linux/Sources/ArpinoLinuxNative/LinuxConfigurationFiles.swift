@@ -19,30 +19,52 @@ public func loadPackagedLinuxDefault() -> Data? {
 
 /// Tells when config.json changed. UI thread.
 public final class LinuxConfigurationWatch {
-    private let descriptor: Int32
+    private let folder: String
+    private var descriptor: Int32
+    private var retryAt: UInt64 = .max
     private let onChange: () -> Void
 
     /// Creates the folder when it is missing, or nil when it cannot be watched.
     public init?(folder: String, onChange: @escaping () -> Void) {
         try? FileManager.default.createDirectory(
             atPath: folder, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
+        self.folder = folder
         descriptor = arpino_watch_open(folder, 0)
         guard descriptor >= 0 else { return nil }
         self.onChange = onChange
     }
 
-    deinit { close(descriptor) }
+    deinit { if descriptor >= 0 { close(descriptor) } }
+
+    // Inotify follows the inode. If the folder was moved, the replacement
+    // needs a new watch, even if the name is already back. Never recreate a
+    // folder the user removed, or poll while a working watch is installed.
+    private func reconnect() {
+        if descriptor >= 0 { close(descriptor) }
+        descriptor = arpino_watch_open(folder, 0)
+        retryAt = descriptor < 0 ? nowNanoseconds() / 1000 + 1_000_000 : .max
+    }
 
     public func source() -> LinuxUIThread.Source {
         LinuxUIThread.Source(
-            wait: { [self] in ([(descriptor, Int16(POLLIN))], .max) },
+            wait: { [self] in (descriptor >= 0 ? [(descriptor, Int16(POLLIN))] : [], retryAt) },
             process: { [self] in
+                if descriptor < 0 {
+                    guard nowNanoseconds() / 1000 >= retryAt else { return true }
+                    reconnect()
+                    if descriptor >= 0 { onChange() }
+                    return true
+                }
                 while true {
                     let (names, _, result) = readWatch(descriptor)
                     if result == 0 { return true }
-                    if WindowsConfigurationChangeFilter.shouldReload(names: names, unreadable: result < 0) { onChange() }
-                    // The folder itself is gone: Arpino keeps what it has.
-                    if result < 0, result != -EOVERFLOW { return false }
+                    if result < 0 {
+                        // An overflow can hide the loss of the folder too.
+                        reconnect()
+                        onChange()
+                        return true
+                    }
+                    if WindowsConfigurationChangeFilter.shouldReload(names: names, unreadable: false) { onChange() }
                 }
             },
             onBroken: {})

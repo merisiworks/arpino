@@ -96,6 +96,9 @@ def check_click(process, stage, disable, clicks):
                     read_status(process, "cancel")
             assert select.select([device.stdout], [], [], 3)[0] and device.stdout.readline() == b"done\n"
             assert device.wait(timeout=2) == 0
+            # A failed final gate can stop the helper before it reads "done".
+            # Read the failure here so a broken pipe cannot hide the reason.
+            read_status(process, "confirm")
             spin(0.15)
             expected = {"click": ["First"], "range": [(edge, 1, Gdk.ModifierType.SHIFT_MASK)
                                                         for edge in ("pressed", "released")]}
@@ -186,7 +189,12 @@ def check_guide():
             spin(0.25)
             process.stdin.write(b"covered\n")
             control("label", "Watch the mark as the grid narrows.")
+            # Expose the guide while the other process still owns focus.
+            cover.set_default_size(280, 180)
             spin(0.2)
+            position(20)
+            process.stdin.write(b"uncovered\n")
+            read_status(process, "targeted")
             cover.close()
             spin(0.3)
             process.stdin.write(b"again\n")

@@ -47,15 +47,18 @@ final class LinuxCorePointer: ArpinoCore.PointerEffectOutput, @unchecked Sendabl
     private let authority: @Sendable () -> LinuxPointerPermission?
     private let modifiersAgree: @Sendable (Set<ArpinoCore.KeyModifier>) -> Bool
     private let now: @Sendable () -> UInt64
+    private let frontApps: LinuxFrontAppChanges?
     private let posting = NSLock()
     private var plan: Plan?
     private var held: Owner?
     private var released: Owner?
 
     init(device: WindowsPointerDevice, authority: @escaping @Sendable () -> LinuxPointerPermission?,
+         frontApps: LinuxFrontAppChanges? = nil,
          modifiersAgree: @escaping @Sendable (Set<ArpinoCore.KeyModifier>) -> Bool = { $0.isEmpty },
          now: @escaping @Sendable () -> UInt64 = { DispatchTime.now().uptimeNanoseconds }) {
         self.device = device
+        self.frontApps = frontApps
         self.authority = authority
         self.modifiersAgree = modifiersAgree
         self.now = now
@@ -104,6 +107,10 @@ final class LinuxCorePointer: ArpinoCore.PointerEffectOutput, @unchecked Sendabl
               let records = records(for: primitive, target: target, facts: facts),
               !records.isEmpty else { return .failedBeforePosting }
 
+        // Ask before the final position and permission checks. No compositor
+        // request may run under the posting lock or delay a release.
+        let acts = primitive.isPress || primitive.isMove
+        let focus = acts ? frontApps?.target(target) : nil
         // A physical move between the move and the press cancels the click.
         let start = primitive.isMove ? device.cursorPixel().flatMap { LinuxCoreGeometry.cursorPoint($0, in: facts.monitors) } : nil
         if !primitive.isMove && !primitive.isRelease {
@@ -124,7 +131,9 @@ final class LinuxCorePointer: ArpinoCore.PointerEffectOutput, @unchecked Sendabl
                 }
             }
             for (index, record) in records.enumerated() {
-                guard device.send(record) else { return index == 0 ? .failedBeforePosting : .postedButUnconfirmed }
+                guard send(record, step: primitive, focus: focus) else {
+                    return index == 0 ? .failedBeforePosting : .postedButUnconfirmed
+                }
             }
             if primitive.isPress {
                 held = .click(request)
@@ -166,6 +175,7 @@ final class LinuxCorePointer: ArpinoCore.PointerEffectOutput, @unchecked Sendabl
         }
         guard let target, let place = LinuxCoreGeometry.point(target, in: facts.monitors),
               let record = records(for: step, target: target, facts: facts)?.first else { return .failedBeforePosting }
+        let focus = step.isRelease ? nil : frontApps?.target(target)
         if step.isPress && (device.cursorPixelNear(target) != target || !device.isTargetPermitted(target)) { return .failedBeforePosting }
         guard submissionProbe(place), submissionIsCurrent() else { return .failedBeforePosting }
         let keysHeld = holdIsCurrent()
@@ -174,7 +184,7 @@ final class LinuxCorePointer: ArpinoCore.PointerEffectOutput, @unchecked Sendabl
                   step.isPress ? held == nil : held == .drag(owner) else { return .failedBeforePosting }
             guard step.isRelease || keysHeld else { return .withheld }
             if step.isPress && !modifiersAgree(owner.modifiers) { return .failedBeforePosting }
-            guard device.send(record) else { return .failedBeforePosting }
+            guard send(record, step: step, focus: focus) else { return .failedBeforePosting }
             if step.isPress { held = .drag(owner) }
             if step.isRelease { released = held; held = nil }
             return .posted
@@ -183,6 +193,11 @@ final class LinuxCorePointer: ArpinoCore.PointerEffectOutput, @unchecked Sendabl
         didSubmit()
         if step.isMove && device.cursorPixelNear(target) != target { return .postedButUnconfirmed }
         return .posted
+    }
+
+    private func send(_ record: WindowsMouseInput, step: Step, focus: Int32?) -> Bool {
+        guard step.isMove || step.isPress, let frontApps else { return device.send(record) }
+        return frontApps.submitting(focus) { device.send(record) }
     }
 
     func releaseForRecovery(_ button: Button, expectedOwner: Request) -> Result {

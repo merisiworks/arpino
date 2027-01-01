@@ -328,6 +328,131 @@ struct LinuxPublicRuntimeTests {
         #expect(app.mouse.sent.isEmpty)
     }
 
+    @Test func rightAltDoesNotHideTheReleaseOfAKeyPressedBeforeIt() throws {
+        let desktop = try Desktop(), app = desktop.app
+        try #require(app.openGrid())
+        app.edge(Key.space, true)
+        app.edge(100, true)
+        app.edge(Key.space, false)
+        app.edge(100, false)
+        // The click key is up, so its click is decided and the mode is over.
+        try #require(app.eventually { app.phase == .ready })
+        let clicks = app.mouse.clicks
+        #expect(!app.mouse.isPressed && app.kernel.grabbed.isEmpty)
+        // The same key works the next time. Core must not think it is still down.
+        try #require(app.openGrid())
+        app.tap(Key.space)
+        #expect(app.eventually { app.mouse.clicks == clicks + 1 && !app.mouse.isPressed })
+    }
+
+    @Test func anAltGrCharacterStillGoesToTheFrontApp() throws {
+        let desktop = try Desktop(), app = desktop.app
+        try #require(app.openGrid())
+        let before = desktop.strings.count
+        app.edge(100, true); app.edge(Key.a, true)
+        app.edge(100, false); app.edge(Key.a, false)
+        #expect(app.phase == .previewing && desktop.strings.count == before)
+        #expect(app.kernel.desktop.log.suffix(4) == ["100 down", "30 down", "100 up", "30 up"])
+        #expect(app.kernel.desktop.orphanReleases == 0)
+        app.tap(Key.a)
+        #expect(app.eventually { desktop.strings.count == 17 })
+    }
+
+    @Test(arguments: [Key.a, UInt16(102), UInt16(148)]) // AltGr+A, Home and a programmable key
+    func aKeyThatGoesToTheFrontAppCancelsAWaitingClick(code: UInt16) throws {
+        let desktop = try Desktop(), app = desktop.app
+        try #require(app.openGrid())
+        app.edge(Key.space, true)
+        if code == Key.a { app.edge(100, true) }
+        app.tap(code)
+        if code == Key.a { app.edge(100, false) }
+        app.edge(Key.space, false)
+        app.settle()
+        #expect(app.phase == .ready && app.mouse.sent.isEmpty)
+        #expect(app.kernel.grabbed.isEmpty && app.kernel.desktop.orphanReleases == 0)
+        #expect(app.kernel.desktop.log.contains("\(code) down"))
+        #expect(app.kernel.desktop.log.contains("\(code) up"))
+    }
+
+    @Test(arguments: [0, AppRig.focusTarget])
+    func anotherAppInFrontTakesBackAClickThatStillWaits(target: Int32) throws {
+        let desktop = try Desktop(), app = desktop.app
+        try #require(app.openGrid())
+        app.edge(Key.space, true)
+        // Arpino has not moved the pointer, so the app came by itself.
+        app.onLinuxUI { $0.frontAppChanged(target: target) }
+        try #require(app.eventually { app.phase == .ready })
+        app.edge(Key.space, false)
+        app.settle()
+        #expect(app.mouse.sent.isEmpty)
+        #expect(app.kernel.grabbed.isEmpty && app.kernel.desktop.orphanReleases == 0)
+        #expect(desktop.strings == ["Click cancelled because another app came to the front."])
+        // Keys typed on without looking mean nothing until a pause of 0.4 seconds.
+        usleep(500_000)
+        try #require(app.openGrid())
+        app.tap(Key.space)
+        #expect(app.eventually { app.mouse.clicks == 1 && !app.mouse.isPressed })
+    }
+
+    @Test func anAppRaisedByArpinosOwnClickDoesNotTakeBackTheNextOne() throws {
+        let desktop = try Desktop(), app = desktop.app
+        try #require(app.openGrid())
+        app.tap(48) // B keeps the grid open
+        app.tap(Key.space)
+        try #require(app.eventually { app.mouse.clicks == 1 && !app.mouse.isPressed })
+        app.settle()
+        app.edge(Key.space, true)
+        app.onLinuxUI { $0.frontAppChanged(target: AppRig.focusTarget) }
+        #expect(app.phase == .previewing)
+        // That click explains one change. The next one has another reason.
+        app.onLinuxUI { $0.frontAppChanged(target: AppRig.focusTarget) }
+        #expect(app.eventually { app.phase == .ready })
+        app.edge(Key.space, false)
+        app.settle()
+        #expect(app.mouse.clicks == 1)
+    }
+
+    @Test(arguments: [0, AppRig.focusTarget + 1])
+    func aDifferentAppCoveringThePreviousTargetStillCancelsTheNextClick(target: Int32) throws {
+        let desktop = try Desktop(), app = desktop.app
+        try #require(app.openGrid())
+        app.tap(48) // Continuous Grid
+        app.tap(Key.space)
+        try #require(app.eventually { app.mouse.clicks == 1 && !app.mouse.isPressed })
+        app.settle()
+        app.edge(Key.space, true)
+        app.onLinuxUI { $0.frontAppChanged(target: target) }
+        try #require(app.eventually { app.phase == .ready })
+        app.edge(Key.space, false)
+        app.settle()
+        #expect(app.mouse.clicks == 1 && !app.mouse.isPressed && app.kernel.grabbed.isEmpty)
+        #expect(desktop.strings == ["Click cancelled because another app came to the front."])
+    }
+
+    @Test func onlyTheNextFocusChangeCanMatchARecentSubmittedAction() {
+        final class Clock: @unchecked Sendable { var time: UInt64 = 5 }
+        let clock = Clock(), changes = LinuxFrontAppChanges(now: { clock.time }, target: { _ in nil })
+        #expect(!changes.isOwn(1))
+        #expect(changes.submitting(1, { true }))
+        clock.time += LinuxFrontAppChanges.maximumDelay
+        #expect(changes.isOwn(1))
+        #expect(!changes.isOwn(1))
+        #expect(changes.submitting(2, { true }))
+        clock.time += LinuxFrontAppChanges.maximumDelay + 1
+        #expect(!changes.isOwn(2))
+        #expect(changes.submitting(3, { true }))
+        #expect(!changes.isOwn(0))
+        #expect(!changes.isOwn(3))
+        #expect(changes.submitting(4, { true }))
+        #expect(changes.submitting(nil, { true }))
+        #expect(!changes.isOwn(4))
+        // The compositor can notify us as soon as the device accepts input.
+        #expect(changes.submitting(5, { changes.isOwn(5) }))
+        #expect(!changes.isOwn(5))
+        #expect(!changes.submitting(6, { false }))
+        #expect(!changes.isOwn(6))
+    }
+
     @Test func aCancelledTapTracksEveryMouseButtonUntilItsRelease() throws {
         let desktop = try Desktop()
         let input = try #require(desktop.app.coreInput)

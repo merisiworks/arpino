@@ -100,15 +100,11 @@ public final class LinuxCompositor: @unchecked Sendable {
 
     public func show(_ frame: ArpinoCore.OverlayFrame, on monitor: WindowsMonitorRecord,
                      commands: [WindowsDrawCommand]) -> Bool {
-        var blur = ArpinoBlurRegion()
-        if frame.theme.isTranslucent, let visible = frame.visiblePart, !frame.showsFaintSubgrid {
-            let target = frame.geometry.targetFrame, screen = frame.geometry.display.frame
-            blur.x = Int32(clamping: Int((target.x - screen.x + visible.x * target.width).rounded()))
-            blur.y = Int32(clamping: Int((target.y - screen.y + visible.y * target.height).rounded()))
-            blur.width = Int32(clamping: Int((visible.width * target.width).rounded()))
-            blur.height = Int32(clamping: Int((visible.height * target.height).rounded()))
+        guard let entry = layout?.entries.first(where: { $0.monitor == monitor }) else { return false }
+        let blur = LinuxCoreDrawList.blurRegion(for: frame, on: entry).map {
+            ArpinoBlurRegion(x: $0.x, y: $0.y, width: $0.width, height: $0.height)
         }
-        return show(on: monitor.deviceName, commands: commands, animate: true, blur: blur)
+        return present(commands, entry: entry, animate: true, blur: blur ?? ArpinoBlurRegion())
     }
 
     public func show(on output: String, commands: [WindowsDrawCommand], animate: Bool = false,

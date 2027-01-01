@@ -114,7 +114,9 @@ bus.setGuidance(guidance)
 
 do {
     compositor = try LinuxCompositor()
-    cursor = try LinuxKWinCursor(onTrouble: { failing in uiThread.post { tray.value.set(.pointerUnknown, failing) } })
+    cursor = try LinuxKWinCursor(
+        onTrouble: { failing in uiThread.post { tray.value.set(.pointerUnknown, failing) } },
+        onFrontAppChange: { target in uiThread.post { box.assembly?.frontAppChanged(target: target) } })
     let layoutSource = compositor
     let overlay = compositor.surfaces(on: uiThread)
     native = try makeLinuxAppServices(
@@ -156,6 +158,10 @@ bus.onLoupeChoice = { start in
 }
 let assembly = LinuxAppAssembly(
     services: services, targets: makeLinuxCoreTargets(native),
+    focusTarget: { pixel in
+        guard let layout = compositor.layout else { return nil }
+        return cursor.windows.focusTarget(at: pixel, in: layout)
+    },
     draw: { loupe.show($0, monitor: $1, commands: $2) },
     shown: {
         if $0 == nil { loupe.hide() }

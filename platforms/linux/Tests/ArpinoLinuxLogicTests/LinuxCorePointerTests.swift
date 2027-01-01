@@ -22,7 +22,7 @@ struct LinuxCorePointerTests {
                   plan: .moveAndClick(target: .init(x: 120, y: 75), button: .secondary))
         }
         var drag: PointerDragOwner { .init(session: session, button: .primary, generations: generations) }
-        func pointer() -> LinuxCorePointer {
+        func pointer(frontApps: LinuxFrontAppChanges? = nil) -> LinuxCorePointer {
             LinuxCorePointer(device: .init(
                 send: { self.records.append($0); return true },
                 cursorPixel: { .init(x: 180, y: 112) },
@@ -32,7 +32,7 @@ struct LinuxCorePointerTests {
             ), authority: {
                 self.permitted ? LinuxPointerPermission(configuration: 1, display: 2, capability: 3,
                                                         monitors: self.layout.monitors) : nil
-            })
+            }, frontApps: frontApps)
         }
         func post(_ step: PointerEffectPrimitive, on output: LinuxCorePointer) -> PointerPrimitiveOutputResult {
             output.post(step, submissionProbe: { _ in true }, submissionIsCurrent: { true }) { _ in
@@ -72,6 +72,24 @@ struct LinuxCorePointerTests {
         #expect(rig.records[2].flags == WindowsMouseInput.MOUSEEVENTF_RIGHTUP)
         #expect(WindowsPointerInputPlanner.pixel(forNormalised: rig.records[0].dx, origin: 0, extent: 2400) == 180)
         #expect(WindowsPointerInputPlanner.pixel(forNormalised: rig.records[0].dy, origin: 0, extent: 1350) == 112)
+    }
+
+    @Test func onlyMovesAndPressesRegisterTheirActualDevicePixelsForFocus() {
+        let rig = Rig(), owner = rig.drag
+        nonisolated(unsafe) var targets: [WindowsPhysicalPixel] = []
+        let changes = LinuxFrontAppChanges(now: { 0 }, target: { targets.append($0); return Int32(targets.count) })
+        let output = rig.pointer(frontApps: changes)
+        #expect(output.begin(rig.request) == .ready)
+        for step in rig.request.plan.primitives { #expect(rig.post(step, on: output) == .posted) }
+        output.finish(effectID: rig.request.effectID)
+        let start = WindowsPhysicalPixel(x: 180, y: 112)
+        #expect(targets == [start, start] && changes.isOwn(2))
+
+        for step in [PointerDragPrimitive.buttonDown, .move(to: .init(x: 152, y: 64)), .buttonUp] {
+            #expect(output.postDrag(step, owner: owner, from: nil, submissionProbe: { _ in true },
+                                    submissionIsCurrent: { true }, holdIsCurrent: { true }, didSubmit: {}) == .posted)
+        }
+        #expect(targets == [start, start, start, .init(x: 228, y: 96)] && changes.isOwn(4))
     }
 
     @Test func revokedInsideProbeAndMissedArrivalCannotPress() {

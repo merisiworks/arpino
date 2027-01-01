@@ -18,7 +18,12 @@ private final class Compositor: @unchecked Sendable {
     var inquiry: LinuxCursorInquiry { made! }
 
     init() {
-        made = LinuxCursorInquiry(onAsk: { [unowned self] in thread.async { self.serve() } })
+        // The queue keeps the compositor until it has served: a question can
+        // still be waiting there when its test is over.
+        made = LinuxCursorInquiry(onAsk: { [weak self] in
+            guard let self else { return }
+            thread.async { self.serve() }
+        })
     }
 
     private func serve() {

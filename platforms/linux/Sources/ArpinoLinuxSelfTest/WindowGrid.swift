@@ -3,6 +3,7 @@ import ArpinoLinuxNative
 import ArpinoWindowsLogic
 import Foundation
 import MerisiCore
+import Synchronization
 
 private func testTheme() throws -> VisualTheme {
     guard let data = loadPackagedLinuxDefault(), let configuration = ConfigurationCompiler
@@ -32,7 +33,10 @@ func checkGuide() -> Int32 {
         defer { guide.close() }
         guide.update(status: "Arpino is ready.", actions: false, bindings: nil)
         report("Getting Started", "shown", "waiting for the practice button")
-        let cursor = try LinuxKWinCursor()
+        let activations = Mutex<[Int32]>([])
+        let cursor = try LinuxKWinCursor(onFrontAppChange: { number in
+            activations.withLock { $0.append(number) }
+        })
         defer { cursor.stop() }
         cursor.setNeeded(true)
         let coordinates = readLine()?.split(separator: " ").compactMap { Double($0) }
@@ -53,10 +57,23 @@ func checkGuide() -> Int32 {
             Int32(entry.monitor.monitorRect.width), Int32(entry.monitor.monitorRect.height)), scale: entry.scale)
         try require(compositor.show(on: screen.name, commands: commands), "no practice overlay")
         defer { _ = compositor.hide() }
+        guard let x = Int32(exactly: (client.frame.x + coordinates[0]).rounded()),
+              let y = Int32(exactly: (client.frame.y + coordinates[1]).rounded()),
+              let practice = layout.pixel(atLogicalX: x, y: y)
+        else { throw Failed("practice button is off screen") }
+        activations.withLock { $0.removeAll() }
+        try require(cursor.windows.focusTarget(at: practice, in: layout) != nil, "could not register the guide target")
         guide.presented(frame, layout: layout)
         try require(readLine() == "covered", "expected a temporary foreground window")
+        try require(cursor.position(within: 1) != nil && activations.withLock { $0 == [0] },
+                    "a different app covered the target without a focus warning")
         guide.presented(frame, layout: layout)
+        guard readLine() == "uncovered", let number = cursor.windows.focusTarget(at: practice, in: layout)
+        else { throw Failed("could not register the exposed target behind the foreground app") }
+        report("Window focus", "targeted", "waiting for the guide to come forward")
         try require(readLine() == "again", "expected the guide to regain focus")
+        try require(cursor.position(within: 1) != nil && activations.withLock { $0 == [0, number] },
+                    "the focus report did not identify the expected window")
         guide.presented(frame, layout: layout)
         try require(readLine() == "hide" && compositor.hide(), "practice overlay did not close")
         guide.presented(nil, layout: layout)

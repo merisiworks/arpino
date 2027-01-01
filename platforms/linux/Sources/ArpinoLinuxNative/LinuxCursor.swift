@@ -7,8 +7,8 @@ import MerisiCore
 /// Asks KWin, the only party on Wayland that knows, through a small script
 /// inside it. Each answer is a position KWin read after the question reached
 /// it. The script is loaded when a tap may be starting or a session is open,
-/// and unloaded a moment after. It only acts when asked, so moving the mouse
-/// never costs anything.
+/// and unloaded a moment after. It reports app changes while loaded, and reads
+/// the pointer only when asked.
 public final class LinuxKWinCursor: LinuxCursorSource, @unchecked Sendable {
     /// Between a tap and what follows it, the script stays.
     private static let linger: UInt64 = 1_500_000_000
@@ -22,6 +22,7 @@ public final class LinuxKWinCursor: LinuxCursorSource, @unchecked Sendable {
     private var stopping = false
     private var finished = false
 
+    private let onFrontAppChange: @Sendable (Int32) -> Void
     private let wake: LinuxWakeUp
     private var link: OpaquePointer!
     /// Cursor thread.
@@ -29,9 +30,13 @@ public final class LinuxKWinCursor: LinuxCursorSource, @unchecked Sendable {
 
     /// - Parameter onTrouble: any thread. KWin keeps failing to answer (true),
     ///   or does again (false).
-    public init(onTrouble: @escaping @Sendable (Bool) -> Void = { _ in }) throws {
+    /// - Parameter onFrontAppChange: the cursor's own thread, while the script
+    ///   is loaded. The matching target number, or zero for an unrelated app.
+    public init(onTrouble: @escaping @Sendable (Bool) -> Void = { _ in },
+                onFrontAppChange: @escaping @Sendable (Int32) -> Void = { _ in }) throws {
         let wake = LinuxWakeUp()
         self.wake = wake
+        self.onFrontAppChange = onFrontAppChange
         inquiry = LinuxCursorInquiry(onAsk: { wake.signal() }, onTrouble: onTrouble)
         windows = LinuxWindowInquiry(onAsk: { wake.signal() })
         let handler: ArpinoCursorHandler = { context, number, x, y in
@@ -55,8 +60,11 @@ public final class LinuxKWinCursor: LinuxCursorSource, @unchecked Sendable {
             cursor.windows.answer(number, frame: frame, client: client)
             cursor.watch.answered()
         }
+        let frontApp: ArpinoFrontAppHandler = { context, number in
+            Unmanaged<LinuxKWinCursor>.fromOpaque(context!).takeUnretainedValue().onFrontAppChange(number)
+        }
         let context = Unmanaged.passUnretained(self).toOpaque()
-        try withReason { arpino_cursor_open(&link, handler, window, linuxKWinScript, context, $0, $1) }
+        try withReason { arpino_cursor_open(&link, handler, window, frontApp, linuxKWinScript, context, $0, $1) }
         Thread { [self] in
             Thread.current.name = "arpino.cursor"
             run()

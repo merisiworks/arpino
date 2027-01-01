@@ -443,6 +443,67 @@ struct LinuxWindowInquiryTests {
         #expect(inquiry.check(1, at: target) == frame)
     }
 
+    private func scaledDesktop() throws -> LinuxDisplayLayout {
+        try #require(LinuxDisplayLayout(outputs: [Int32(0), 1920].map { x in
+            LinuxOutput(name: "Panel-\(x)", modeWidth: 3840, modeHeight: 2160, logicalX: x, logicalY: 0,
+                        logicalWidth: 1920, logicalHeight: 1080)
+        }))
+    }
+
+    @Test func focusTargetsUseKWinCoordinatesAndPreserveTheWindowObservation() throws {
+        let transport = Transport(), frame = FrontWindow.frame
+        let client = try #require(LinuxWindowClient(pid: 12, frame: frame))
+        let layout = try scaledDesktop()
+        let pixel = WindowsPhysicalPixel(x: layout.entries[1].monitor.monitorRect.left + 3456, y: 900)
+        let point = try #require(layout.logicalPoint(of: pixel))
+        #expect((3648..<3649).contains(point.x) && (450..<451).contains(point.y))
+        let inquiry = LinuxWindowInquiry(limit: 0.01) {
+            guard let inquiry = transport.inquiry, let question = inquiry.take() else { return }
+            if [1, 3, 4].contains(question.number) {
+                #expect(question.command == "\(question.number) target 0 \(point.x) \(point.y)")
+                if question.number == 4 { return } // Timeout grants no exception.
+                inquiry.answer(question.number, frame: nil)
+            } else {
+                inquiry.answer(question.number, frame: frame, client: client)
+            }
+        }
+        transport.inquiry = inquiry
+        #expect(inquiry.focusTarget(at: .init(x: -1, y: 0), in: layout) == nil)
+        #expect(inquiry.focusTarget(at: pixel, in: layout) == 1)
+        #expect(inquiry.watch(5, changed: {}) == frame)
+        #expect(inquiry.focusTarget(at: pixel, in: layout) == 3)
+        #expect(inquiry.focusTarget(at: pixel, in: layout) == nil)
+        #expect(inquiry.client(5) == client)
+        #expect(inquiry.check(5, at: DesktopPoint(x: 440.5, y: 456.75)) == frame)
+    }
+
+    @Test func windowQuestionsTakePriorityOverFocusTargets() throws {
+        let layout = try scaledDesktop(), transport = Transport(), frame = FrontWindow.frame
+        let pixel = WindowsPhysicalPixel(x: 170, y: 220)
+        let inquiry = LinuxWindowInquiry {
+            guard let inquiry = transport.inquiry, let question = inquiry.take() else { return }
+            switch question.number {
+            case 1:
+                // A watch starts while the pointer worker is asking for a target.
+                #expect(inquiry.watch(4, changed: {}) == frame)
+            case 2:
+                #expect(question.command == "2 watch 4")
+                #expect(inquiry.focusTarget(at: pixel, in: layout) == nil)
+                inquiry.answer(1, frame: nil) // Late reply to the cancelled question.
+                inquiry.answer(2, frame: frame)
+            case 3:
+                #expect(inquiry.check(4, at: DesktopPoint(x: 420, y: 320)) == frame)
+            case 4:
+                #expect(question.command == "4 check 4 420.0 320.0")
+                inquiry.answer(4, frame: frame)
+            default: Issue.record("Unexpected question")
+            }
+        }
+        transport.inquiry = inquiry
+        #expect(inquiry.focusTarget(at: pixel, in: layout) == nil)
+        #expect(inquiry.focusTarget(at: pixel, in: layout) == nil)
+    }
+
     @Test func aLateAnswerCannotSatisfyANewRequest() throws {
         let transport = Transport()
         let inquiry = LinuxWindowInquiry(limit: 0.005) {

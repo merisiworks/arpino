@@ -48,6 +48,43 @@ struct LinuxCoreDrawListTests {
         })
     }
 
+    @Test(arguments: [1.0, 1.35, 1.45, 2.0])
+    func optionalBlurFollowsTheGridAtFractionalScale(scale: Double) throws {
+        let w = Int32((3840 / scale).rounded()), h = Int32((2160 / scale).rounded())
+        let output = LinuxOutput(name: "Panel", modeWidth: 3840, modeHeight: 2160, logicalX: 0, logicalY: 0,
+                                 logicalWidth: w, logicalHeight: h)
+        let layout = try #require(LinuxDisplayLayout(outputs: [output]))
+        let entry = layout.entries[0]
+        let display = try #require(LinuxCoreGeometry.displays(layout.monitors, generation: 1).displays.first)
+        let geometry = OverlayGeometry(display: display)
+        var appearance = LinuxProfile.defaults.appearance
+        var grid = GridEngine(keyMatrix: LinuxProfile.defaults.runtime.gridKeys)
+        func frame() -> OverlayFrame {
+            OverlayFrame(presentationGeneration: 1, theme: .init(appearance, macOS: .init()),
+                         geometry: geometry, grid: grid.snapshot)
+        }
+        #expect(LinuxCoreDrawList.blurRegion(for: frame(), on: entry) == nil)
+        appearance.isTranslucent = true
+        let full = try #require(LinuxCoreDrawList.blurRegion(for: frame(), on: entry))
+        #expect(full.x == 0 && full.y == 0 && full.width == w && full.height == h)
+        for key in ["W", "L"] {
+            _ = grid.handle(.selectionKey(key))
+            let current = frame()
+            let blur = try #require(LinuxCoreDrawList.blurRegion(for: current, on: entry))
+            guard case .fillRoundedRect(let rect, _, _) = LinuxCoreDrawList.commands(for: current).first else {
+                Issue.record("Missing grid background")
+                return
+            }
+            // The compositor stretches the rounded buffer to the surface.
+            // Cover the drawn rectangle with less than one extra unit per edge.
+            let sx = Double(w) / (Double(w) * scale).rounded(), sy = Double(h) / (Double(h) * scale).rounded()
+            #expect((0..<1).contains(rect.x * sx - Double(blur.x)))
+            #expect((0..<1).contains(rect.y * sy - Double(blur.y)))
+            #expect((0..<1).contains(Double(blur.x + blur.width) - min(Double(w), rect.maxX * sx)))
+            #expect((0..<1).contains(Double(blur.y + blur.height) - min(Double(h), rect.maxY * sy)))
+        }
+    }
+
     @Test func openingUsesTheSamePathsLabelsAndStatusAsTheSettledFrame() throws {
         for scale in [1.0, 1.45, 2] {
             let frame = initial(width: 1920, height: 1080, scale: scale)

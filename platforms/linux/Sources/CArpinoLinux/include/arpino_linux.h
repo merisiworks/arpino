@@ -337,9 +337,11 @@ typedef struct ArpinoCursorLink ArpinoCursorLink;
 typedef void (*ArpinoCursorHandler)(void *context, int number, int x, int y);
 /* A frame reply, or a revoked observation ID when frame is NULL. */
 typedef void (*ArpinoWindowHandler)(void *context, int number, const char *frame);
+/* A new app has focus. The target question number is zero for an unrelated window. */
+typedef void (*ArpinoFrontAppHandler)(void *context, int target);
 int arpino_cursor_open(ArpinoCursorLink **link, ArpinoCursorHandler handler,
-                       ArpinoWindowHandler window, const char *script, void *context,
-                       char *reason, size_t size);
+                       ArpinoWindowHandler window, ArpinoFrontAppHandler frontApp,
+                       const char *script, void *context, char *reason, size_t size);
 void arpino_cursor_close(ArpinoCursorLink *link);
 int arpino_cursor_poll_info(ArpinoCursorLink *link, int *fd, int *events, uint64_t *timeout);
 int arpino_cursor_process(ArpinoCursorLink *link);

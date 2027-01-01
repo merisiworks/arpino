@@ -108,6 +108,7 @@ private final class LinuxCoreSession: LinuxDeviceSession {
     private var buttons: UInt64 = 0
     private var modifiers: Set<WindowsModifierKey> = []
     private var held: Set<UInt16> = []
+    private var altGrKeys: Set<UInt16> = []
     private var lost = false
     private var suppressed: Set<PortableModifier> = []
     // Keep the event filter until the last observed release. Ending a tap
@@ -150,6 +151,7 @@ private final class LinuxCoreSession: LinuxDeviceSession {
         tapRevision = nil
         cutoff = cutoffNanoseconds
         held = Set(heldKeyIdentities)
+        altGrKeys.formIntersection(held)
         buttons = heldButtonMask
         if modifiersNeutral { modifiers.removeAll() }
         input.keys.reset(heldKeyIdentities)
@@ -171,31 +173,51 @@ private final class LinuxCoreSession: LinuxDeviceSession {
             suppressed.formIntersection(change.modifiers)
             observe(change)
         case .key(let event, let identity):
-            observeKey(identity, down: event.phase == .down, at: event.timestampNanoseconds)
-            input.keys.changed(event.physicalKey, down: event.phase == .down)
-            // Idle shortcuts are handled by the release path above. In
-            // particular, a doubtful press must not get a second chance here.
-            guard !observeKeyOnly, !modifiers.contains(.rightAlt), event.eligibility == .eligibleSessionInput,
-                  input.isOpen || event.phase == .up ||
-                    (event.physicalKey == "Escape" && input.runtime.condition.releaseIsUnconfirmed) else { break }
-            let key = ArpinoCore.KeyEvent(
-                physicalKey: event.physicalKey, phase: event.phase == .up ? .up : .down,
-                modifiers: Set(event.modifiers.compactMap(Modifier.init)), isRepeat: event.isRepeat,
-                canBeRead: true, isBesideMouseButton: !shortcutButtonsAreUp)
-            if input.runtime.handleKey(key) == .consume {
-                result.routing = .consume
-                let menu = event.modifiers.intersection([.meta, .alt])
-                if !menu.isSubset(of: suppressed) {
-                    result.instructions.append(.suppressMenuActivation)
-                    suppressed.formUnion(menu)
-                }
+            let down = event.phase == .down
+            // Keep the identity chosen at the first press through repeats and
+            // release, whichever key comes up first. AltGr types in the app.
+            if down && !event.isRepeat {
+                if modifiers.contains(.rightAlt) { altGrKeys.insert(identity) }
+                else { altGrKeys.remove(identity) }
+            }
+            let name = altGrKeys.contains(identity) ? nil : event.physicalKey
+            if !down { altGrKeys.remove(identity) }
+            observeKey(identity, down: down, at: event.timestampNanoseconds)
+            input.keys.changed(event.physicalKey, down: down)
+            if !observeKeyOnly, event.eligibility == .eligibleSessionInput {
+                result = routeKey(identity, name: name, down: down, flags: event.modifiers, repeated: event.isRepeat)
             }
         case .unmapped(let key):
             observeKey(key.identity, down: key.isDown, at: key.timestampNanoseconds)
+            if !observeKeyOnly, key.eligibility == .eligibleSessionInput {
+                result = routeKey(key.identity, name: nil, down: key.isDown, flags: key.modifiers, repeated: key.isRepeat)
+            }
         case .altGr, .altGrCompanion, .heldRepeat:
             _ = pointerWatchUnavailable()
         }
         if pointerWatching != watching { result.watchPointer = pointerWatching }
+        return result
+    }
+
+    private func routeKey(_ identity: UInt16, name: String?, down: Bool,
+                          flags: Set<PortableModifier>, repeated: Bool) -> WindowsHookVerdict {
+        // Idle shortcuts are decided on release, after custody succeeds.
+        guard input.isOpen || !down || (name == "Escape" && input.runtime.condition.releaseIsUnconfirmed)
+        else { return .passThrough }
+        // Like the Mac adapter, give an unbound key a distinct, non-bindable
+        // name. Core needs to know it went to the app to cancel a pending click.
+        let key = ArpinoCore.KeyEvent(
+            physicalKey: name ?? "Key \(identity)", phase: down ? .down : .up,
+            modifiers: Set(flags.compactMap(Modifier.init)), isRepeat: repeated,
+            canBeRead: true, isBesideMouseButton: !shortcutButtonsAreUp)
+        guard input.runtime.handleKey(key) == .consume else { return .passThrough }
+        var result = WindowsHookVerdict.passThrough
+        result.routing = .consume
+        let menu = flags.intersection([.meta, .alt])
+        if !menu.isSubset(of: suppressed) {
+            result.instructions.append(.suppressMenuActivation)
+            suppressed.formUnion(menu)
+        }
         return result
     }
 

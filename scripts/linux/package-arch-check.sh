@@ -58,8 +58,12 @@ done
 bsdtar -xOf /release.tar.zst "$1/README.md" | cmp - /target/usr/share/doc/arpino/README.md
 /target/usr/bin/arpino defaults > /tmp/defaults.json
 /target/usr/bin/arpino check /tmp/defaults.json
-test ! -e /target/usr/lib/arpino/arpino-selftest
-test ! -d /target/etc && test ! -d /target/usr/lib/systemd && test ! -d /target/usr/lib/udev
+# Check each path separately. An earlier failure in an && list can pass
+# under set -e, and -e alone misses dangling links.
+for path in /target/usr/lib/arpino/arpino-selftest /target/etc /target/usr/lib/{systemd,udev}; do
+    test ! -e "$path"
+    test ! -L "$path"
+done
 desktop=/target/usr/share/applications/works.merisi.arpino.desktop
 desktop-file-validate "$desktop"
 grep -qx 'Exec=/usr/bin/arpino' "$desktop"
@@ -73,8 +77,10 @@ for file in arpino arpino-settings config-v1.linux.default.json; do
 done
 echo 'PASS   Installed binaries and profile match the verified per-user bundle byte for byte'
 pactest -R --noscriptlet "$3" >remove.log || { cat remove.log; exit 1; }
-test ! -e /target/usr/bin/arpino && test ! -L /target/usr/bin/arpino
-test ! -e /target/usr/lib/arpino && test ! -e "$desktop"
+test ! -e /target/usr/bin/arpino
+test ! -L /target/usr/bin/arpino
+test ! -e /target/usr/lib/arpino
+test ! -e "$desktop"
 test ! -d /target/usr || test -z "$(find /target/usr ! -type d -print -quit)"
 test "$(cat /root/.config/arpino/pointer-actions.json)" = false
 echo 'PASS   Isolated pacman removal leaves the user configuration in place'

@@ -26,6 +26,24 @@ public struct LinuxCoreDrawList {
         return drawing.list
     }
 
+    /// Wayland takes the blur region in surface coordinates. The grid is
+    /// drawn in pixels using Core's rounded DPI. Map both edges of that same
+    /// rectangle to the surface, including the fractional buffer rounding.
+    package static func blurRegion(for frame: OverlayFrame, on entry: LinuxDisplayLayout.Entry)
+        -> (x: Int32, y: Int32, width: Int32, height: Int32)? {
+        guard frame.theme.isTranslucent, let visible = frame.visiblePart, !frame.showsFaintSubgrid else { return nil }
+        let rect = LinuxCoreDrawList(frame).rect(visible)
+        func edge(_ pixel: Double, _ length: Int32, _ direction: FloatingPointRoundingRule) -> Int32 {
+            let buffer = (Double(length) * entry.scale).rounded()
+            let surface = (pixel * Double(length) / buffer).rounded(direction)
+            return Int32(min(Double(length), max(0, surface)))
+        }
+        let w = entry.output.logicalWidth, h = entry.output.logicalHeight
+        // A partly covered surface coordinate still needs the effect.
+        let x = edge(rect.x, w, .down), y = edge(rect.y, h, .down)
+        return (x, y, edge(rect.maxX, w, .up) - x, edge(rect.maxY, h, .up) - y)
+    }
+
     private init(_ frame: OverlayFrame) {
         self.frame = frame
         let display = frame.geometry.display, target = frame.geometry.targetFrame, s = display.scaleFactor

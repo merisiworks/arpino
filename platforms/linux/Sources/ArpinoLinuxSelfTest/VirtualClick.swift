@@ -86,6 +86,7 @@ func checkVirtualClick(
             try require(readLine() == "continue", "fixture did not acknowledge pointer readback")
         }
     }
+    report("Virtual pointer", "confirm", "waiting for the GTK result")
     try require(readLine() == "done", "fixture did not confirm the GTK result")
     if range { try require(LinuxSelectionMonitor()?.isNeutral() == true, "Shift stayed active after the click") }
 }

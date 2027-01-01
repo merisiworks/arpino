@@ -6,6 +6,14 @@ This file lists every change that a person can see. The newest version is first.
 
 The [Arch Linux preview](platforms/linux/release-notes.md) brings the pointing engine and settings format to KDE Plasma on Wayland. Linux releases have their own version numbers.
 
+### Arch Linux
+
+- Arpino cancels a pending click if another app comes to the front. You can still bring a window forward with a click and keep using Continuous Grid.
+- Typing an AltGr character or pressing a key that goes to your app, such as Home, cancels a pending click.
+- Releasing a key while holding Right Alt no longer leaves the grid stuck open.
+- If you turn on background blur, it now reaches the grid edges at fractional display scales.
+- Arpino resumes loading edits to `config.json` after you replace the settings folder.
+
 ## 1.0.1
 
 First public release. Install the notarized app from [GitHub Releases](https://github.com/merisiworks/arpino/releases) or [Homebrew](INSTALL.md).

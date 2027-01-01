@@ -817,6 +817,7 @@ struct ArpinoCursorLink {
     sd_bus *bus;
     ArpinoCursorHandler handler;
     ArpinoWindowHandler window;
+    ArpinoFrontAppHandler frontApp;
     void *context;
     char script[256];
     int file; /* the script, locked for as long as this Arpino lives */
@@ -853,7 +854,8 @@ static int on_report(sd_bus_message *m, void *data, sd_bus_error *e) {
     int cursor = sd_bus_message_is_method_call(m, CURSOR_INTERFACE, "Report");
     int window = sd_bus_message_is_method_call(m, CURSOR_INTERFACE, "Window");
     int changed = sd_bus_message_is_method_call(m, CURSOR_INTERFACE, "Changed");
-    if (!cursor && !window && !changed) return 0;
+    int front = sd_bus_message_is_method_call(m, CURSOR_INTERFACE, "FrontApp");
+    if (!cursor && !window && !changed && !front) return 0;
     const char *sender = sd_bus_message_get_sender(m);
     const char *frame = NULL;
     int number, x = 0, y = 0;
@@ -862,6 +864,10 @@ static int on_report(sd_bus_message *m, void *data, sd_bus_error *e) {
         return sd_bus_reply_method_errorf(m, SD_BUS_ERROR_ACCESS_DENIED, "Not for you");
     if (changed) {
         if (number) link->window(link->context, number, NULL);
+        return sd_bus_reply_method_return(m, "");
+    }
+    if (front) {
+        link->frontApp(link->context, number);
         return sd_bus_reply_method_return(m, "");
     }
     if (link->waiting || (cursor && (number != link->asked || sd_bus_message_read(m, "ii", &x, &y) <= 0))
@@ -956,12 +962,13 @@ static int make_script(ArpinoCursorLink *link, const char *folder) {
 }
 
 int arpino_cursor_open(ArpinoCursorLink **out, ArpinoCursorHandler handler,
-                       ArpinoWindowHandler window, const char *script, void *context,
-                       char *reason, size_t size) {
+                       ArpinoWindowHandler window, ArpinoFrontAppHandler frontApp,
+                       const char *script, void *context, char *reason, size_t size) {
     ArpinoCursorLink *link = calloc(1, sizeof *link);
     if (!link) return -ENOMEM;
     link->handler = handler;
     link->window = window;
+    link->frontApp = frontApp;
     link->context = context;
     link->file = -1;
     const char *step = "the session bus is not reachable", *own = NULL, *runtime = getenv("XDG_RUNTIME_DIR");
@@ -1006,7 +1013,10 @@ int arpino_cursor_open(ArpinoCursorLink **out, ArpinoCursorHandler handler,
         "function changed(id) {\n"
         "    callDBus('%s', '" CURSOR_PATH "', '" CURSOR_INTERFACE "', 'Changed', id);\n"
         "}\n"
-        "%s\n", (int)getpid(), own, own, own, script);
+        "function frontApp(target) {\n"
+        "    callDBus('%s', '" CURSOR_PATH "', '" CURSOR_INTERFACE "', 'FrontApp', target);\n"
+        "}\n"
+        "%s\n", (int)getpid(), own, own, own, own, script);
     if (wrote < 0) { r = -EIO; goto failed; }
     *out = link;
     return 0;
